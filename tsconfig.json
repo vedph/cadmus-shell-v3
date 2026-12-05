@@ -72,6 +72,9 @@
       "@myrmidon/cadmus-profile-import": [
         "./dist/myrmidon/cadmus-profile-import"
       ],
+      "@myrmidon/cadmus-profile-view": [
+        "./dist/myrmidon/cadmus-profile-view"
+      ],
       "@myrmidon/cadmus-state": [
         "./dist/myrmidon/cadmus-state"
       ],
@@ -133,6 +136,12 @@
     },
     {
       "path": "./projects/myrmidon/cadmus-ui-history/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/myrmidon/cadmus-profile-view/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/myrmidon/cadmus-profile-view/tsconfig.spec.json"
     }
   ]
 }

@@ -1109,6 +1109,35 @@
           }
         }
       }
+    },
+    "@myrmidon/cadmus-profile-view": {
+      "projectType": "library",
+      "root": "projects/myrmidon/cadmus-profile-view",
+      "sourceRoot": "projects/myrmidon/cadmus-profile-view",
+      "prefix": "cadmus",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:library",
+          "options": {
+            "tsConfig": "projects/myrmidon/cadmus-profile-view/tsconfig.lib.json",
+            "outputPath": "dist/myrmidon/cadmus-profile-view"
+          },
+          "configurations": {
+            "production": {},
+            "development": {
+              "compilationMode": "full",
+              "declarationMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/myrmidon/cadmus-profile-view/tsconfig.spec.json"
+          }
+        }
+      }
     }
   },
   "schematics": {

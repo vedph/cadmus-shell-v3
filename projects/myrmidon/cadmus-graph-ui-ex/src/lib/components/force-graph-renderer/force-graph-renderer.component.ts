@@ -8,6 +8,7 @@ import {
   effect,
   input,
   output,
+  signal,
 } from '@angular/core';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -67,11 +68,11 @@ export type GraphMode = '2d' | '3d';
         <button
           type="button"
           mat-icon-button
-          matTooltip="Switch to {{ mode() === '2d' ? '3D' : '2D' }} view"
+          matTooltip="Switch to {{ displayMode() === '2d' ? '3D' : '2D' }} view"
           (click)="toggleMode()"
         >
           <mat-icon>{{
-            mode() === '2d' ? 'view_in_ar' : 'view_quilt'
+            displayMode() === '2d' ? 'view_in_ar' : 'view_quilt'
           }}</mat-icon>
         </button>
         <button
@@ -147,6 +148,9 @@ export class ForceGraphRendererComponent implements AfterViewInit, OnDestroy {
 
   private graph: any = null;
   private currentMode: GraphMode = '2d';
+  // the mode actually rendered, which may differ from the mode input when
+  // toggled from the component's own button
+  protected readonly displayMode = signal<GraphMode>('2d');
   private clickTimeout: any = null;
   private resizeObserver?: ResizeObserver;
   private destroy$ = new Subject<void>();
@@ -170,6 +174,7 @@ export class ForceGraphRendererComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.currentMode = this.mode();
+    this.displayMode.set(this.currentMode);
     this.initGraph();
     this.setupSubscriptions();
   }
@@ -184,13 +189,24 @@ export class ForceGraphRendererComponent implements AfterViewInit, OnDestroy {
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
     }
-    if (this.graph) {
-      // Properly destroy the graph instance
-      if (typeof this.graph._destructor === 'function') {
-        this.graph._destructor();
-      }
-      this.graph = null;
+    this.disposeGraph();
+  }
+
+  /**
+   * Destroy the graph instance. For 3D, this also releases the WebGL
+   * context: the renderer's dispose (called by the destructor) does not,
+   * and browsers allow only a few active contexts, so that toggling 2D/3D
+   * repeatedly would end up losing contexts.
+   */
+  private disposeGraph(): void {
+    if (!this.graph) return;
+    const renderer =
+      typeof this.graph.renderer === 'function' ? this.graph.renderer() : null;
+    if (typeof this.graph._destructor === 'function') {
+      this.graph._destructor();
     }
+    renderer?.forceContextLoss?.();
+    this.graph = null;
   }
 
   private initGraph(): void {
@@ -199,11 +215,7 @@ export class ForceGraphRendererComponent implements AfterViewInit, OnDestroy {
   }
 
   private createGraph(): void {
-    if (this.graph) {
-      if (typeof this.graph._destructor === 'function') {
-        this.graph._destructor();
-      }
-    }
+    this.disposeGraph();
 
     const container = this.graphContainer.nativeElement;
     container.innerHTML = ''; // Clear container
@@ -307,10 +319,6 @@ export class ForceGraphRendererComponent implements AfterViewInit, OnDestroy {
       };
     });
 
-    console.log('Force graph data for 3D:', {
-      nodes: forceNodes,
-      links: forceLinks,
-    });
     return { nodes: forceNodes, links: forceLinks };
   }
 
@@ -370,9 +378,7 @@ export class ForceGraphRendererComponent implements AfterViewInit, OnDestroy {
   private updateGraphData(): void {
     if (!this.graph) return;
 
-    const graphData = this.convertToForceGraphData();
-    console.log('Updating graph data:', graphData); // Debug log
-    this.graph.graphData(graphData);
+    this.graph.graphData(this.convertToForceGraphData());
   }
 
   private getNodeColor(node: ForceGraphNode): string {
@@ -419,7 +425,7 @@ export class ForceGraphRendererComponent implements AfterViewInit, OnDestroy {
     ctx: CanvasRenderingContext2D,
     globalScale: number,
   ): void {
-    if (!node.__nodeData || !node.x || !node.y) return;
+    if (!node.__nodeData || node.x == null || node.y == null) return;
 
     const nodeData = node.__nodeData;
     const label = nodeData.label || String(nodeData.id);
@@ -509,7 +515,14 @@ export class ForceGraphRendererComponent implements AfterViewInit, OnDestroy {
     const source = link.source as any;
     const target = link.target as any;
 
-    if (!source.x || !source.y || !target.x || !target.y) return;
+    if (
+      source.x == null ||
+      source.y == null ||
+      target.x == null ||
+      target.y == null
+    ) {
+      return;
+    }
 
     const label = this.getLinkLabel(link);
     if (!label || globalScale < 0.3) return; // Show labels at lower zoom levels
@@ -671,6 +684,7 @@ export class ForceGraphRendererComponent implements AfterViewInit, OnDestroy {
     if (newMode === this.currentMode) return;
 
     this.currentMode = newMode;
+    this.displayMode.set(newMode);
     this.createGraph();
     this.updateGraphData();
   }
@@ -698,8 +712,6 @@ export class ForceGraphRendererComponent implements AfterViewInit, OnDestroy {
   private createNode3DWithLabel(node: ForceGraphNode): any {
     const nodeData = node.__nodeData;
     if (!nodeData) return null;
-
-    console.log('Creating 3D node with label for:', nodeData.label);
 
     const size = this.getNodeSize(node);
     const color = this.getNodeColor(node);
@@ -794,7 +806,6 @@ export class ForceGraphRendererComponent implements AfterViewInit, OnDestroy {
     nodeSprite.position.set(0, size + 15, 0); // Position above node
     group.add(nodeSprite);
 
-    console.log('Created node sprite with text:', truncatedText);
 
     return group;
   }

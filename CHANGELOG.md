@@ -1,5 +1,12 @@
 # History
 
+- 2026-12-05: 🆕 **facets graph**. New library `@myrmidon/cadmus-profile-view`, with `FacetGraphComponent` (`cadmus-facet-graph`): an interactive 2D/3D force-directed graph of the facets of a profile and their parts. Facets are colored cards and parts are colored circles, with the role ID of each part as the label of its link. Facets can be checked or unchecked, with smooth transitions. The graph supports zoom, pan, node dragging, hover highlighting, a details card, a legend, view options (shared part nodes, part labels, role labels, auto-fit) and SVG export. The graph libraries are loaded lazily, and three.js only when 3D is first used. See its [README](projects/myrmidon/cadmus-profile-view/README.md). The shell has a new "Facets" page using it (route `facets/graph`).
+  - `@myrmidon/cadmus-graph-ui-ex` (20.0.3), fixes in `ForceGraphRendererComponent`:
+    - 🐛 in 2D, nodes and link labels with a coordinate equal to 0 were not drawn, because of a falsy check on their coordinates.
+    - 🐛 the WebGL context of the 3D renderer was not released when the graph was disposed (mode switch or destroy), so that browsers could run out of contexts after several switches.
+    - 🐛 the 2D/3D toggle button kept the icon and tooltip of the `mode` input after being clicked, rather than reflecting the mode actually rendered.
+    - removed debug console logs.
+
 - 2026-11-24: 💄 **responsive lists and item editor**.
   - `@myrmidon/cadmus-ui` (20.2.0): new `DataTableComponent` (`cadmus-data-table`), a wrapper for plain HTML tables providing M3 styles (cells aligned to the top), horizontal scroll as a last resort, and columns shown or hidden according to the width available to the table (`dt-hide-lt-*`, `dt-only-lt-*` classes, via CSS container queries), plus `width`/`size` signals and a `pick` helper. See its [README](projects/myrmidon/cadmus-ui/README.md#data-table). Also fixed the `PartBadgeComponent` tooltip, which showed the description of the first definition with the same type ID for parts differing only by role (e.g. text layers): the definition is now matched by both type and role ID.
   - `@myrmidon/cadmus-item-list` (20.1.1): the items list uses the new data table: cells aligned to the top, metadata columns hidden and description shortened (full text in tooltip) when space is short, filters below the list on narrow screens, with full-width fields in the side panel.

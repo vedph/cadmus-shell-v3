@@ -1,0 +1,439 @@
+<div
+  class="fg-root"
+  [class.fg-compact]="compact()"
+  [class.fg-panel-visible]="isPanelVisible()"
+>
+  <!-- side panel: facets and view options -->
+  @if (isPanelVisible()) {
+    @if (compact()) {
+      <div
+        class="fg-scrim"
+        animate.enter="fg-fade-enter"
+        animate.leave="fg-fade-leave"
+        (click)="togglePanel()"
+        aria-hidden="true"
+      ></div>
+    }
+    <aside
+      class="fg-panel"
+      aria-label="Facets and view options"
+      animate.enter="fg-panel-enter"
+      animate.leave="fg-panel-leave"
+    >
+      <header class="fg-panel-header">
+        <h2 class="fg-panel-title">Facets</h2>
+        <span
+          class="fg-count"
+          [matTooltip]="checkedCount() + ' of ' + facets().length + ' facets shown'"
+          >{{ checkedCount() }}/{{ facets().length }}</span
+        >
+        <span class="fg-fill"></span>
+        <button
+          type="button"
+          mat-icon-button
+          matTooltip="Hide panel"
+          aria-label="Hide panel"
+          (click)="togglePanel()"
+        >
+          <mat-icon>{{ compact() ? "close" : "menu_open" }}</mat-icon>
+        </button>
+      </header>
+
+      <!-- filter -->
+      <mat-form-field
+        class="fg-filter"
+        appearance="outline"
+        subscriptSizing="dynamic"
+      >
+        <mat-icon matPrefix>search</mat-icon>
+        <mat-label>Filter facets</mat-label>
+        <input matInput [formField]="filterForm.filter" />
+        @if (filterForm.filter().value()) {
+          <button
+            type="button"
+            mat-icon-button
+            matSuffix
+            aria-label="Clear filter"
+            (click)="clearFilter()"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        }
+      </mat-form-field>
+
+      <!-- bulk actions -->
+      <div class="fg-bulk" role="group" aria-label="Bulk selection">
+        <button
+          type="button"
+          mat-button
+          [matTooltip]="filterForm.filter().value() ? 'Check all the filtered facets' : 'Check all the facets'"
+          (click)="checkAll()"
+        >
+          <mat-icon>done_all</mat-icon> all
+        </button>
+        <button
+          type="button"
+          mat-button
+          [matTooltip]="filterForm.filter().value() ? 'Uncheck all the filtered facets' : 'Uncheck all the facets'"
+          (click)="uncheckAll()"
+        >
+          <mat-icon>remove_done</mat-icon> none
+        </button>
+        <button
+          type="button"
+          mat-button
+          matTooltip="Invert the selection"
+          (click)="invertChecked()"
+        >
+          <mat-icon>swap_horiz</mat-icon> invert
+        </button>
+      </div>
+
+      <!-- facets list -->
+      <ul class="fg-facets" aria-label="Facets">
+        @for (facet of filteredFacets(); track facet.id) {
+          <li
+            class="fg-facet"
+            [class.fg-facet-off]="hiddenSet().has(facet.id)"
+            (mouseenter)="highlightFacet(facet.id)"
+            (mouseleave)="highlightFacet(null)"
+          >
+            <mat-checkbox
+              class="fg-facet-check"
+              [checked]="!hiddenSet().has(facet.id)"
+              (change)="setFacetChecked(facet.id, $event.checked)"
+              [matTooltip]="facet.description || facet.id"
+              matTooltipPosition="right"
+              [matTooltipShowDelay]="600"
+            >
+              <span class="fg-facet-label">
+                <span
+                  class="fg-swatch"
+                  [style.background-color]="getFacetColor(facet)"
+                ></span>
+                <span class="fg-facet-name">{{ facet.label || facet.id }}</span>
+              </span>
+            </mat-checkbox>
+            <span
+              class="fg-badge"
+              [matTooltip]="
+                (facet.partDefinitions?.length || 0) +
+                ' parts, ' +
+                getRequiredCount(facet) +
+                ' required'
+              "
+              >{{ facet.partDefinitions?.length || 0 }}</span
+            >
+            <button
+              type="button"
+              mat-icon-button
+              class="fg-only"
+              matTooltip="Show only this facet"
+              [attr.aria-label]="'Show only ' + (facet.label || facet.id)"
+              (click)="showOnly(facet.id)"
+            >
+              <mat-icon>filter_center_focus</mat-icon>
+            </button>
+          </li>
+        } @empty {
+          <li class="fg-empty-list">
+            {{ facets().length ? "No facet matches the filter." : "No facets." }}
+          </li>
+        }
+      </ul>
+
+      <mat-divider />
+
+      <!-- view options -->
+      <section class="fg-options" aria-label="View options">
+        <h3 class="fg-options-title">View</h3>
+        <mat-slide-toggle
+          [formField]="optionsForm.sharedParts"
+          matTooltip="Use a single node for a part type used by several facets"
+          matTooltipPosition="right"
+          >shared parts</mat-slide-toggle
+        >
+        <mat-slide-toggle [formField]="optionsForm.roleLabels"
+          >role labels</mat-slide-toggle
+        >
+        <mat-slide-toggle
+          [formField]="optionsForm.autoFit"
+          matTooltip="Zoom to fit the graph after each change"
+          matTooltipPosition="right"
+          >auto-fit</mat-slide-toggle
+        >
+        <mat-slide-toggle [formField]="optionsForm.legend"
+          >legend</mat-slide-toggle
+        >
+        <mat-form-field
+          class="fg-part-label"
+          appearance="outline"
+          subscriptSizing="dynamic"
+        >
+          <mat-label>part labels</mat-label>
+          <mat-select [formField]="optionsForm.partLabel">
+            <mat-option value="name">name</mat-option>
+            <mat-option value="type">type ID</mat-option>
+            <mat-option value="none">none</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </section>
+    </aside>
+  }
+
+  <!-- graph stage -->
+  <section class="fg-stage">
+    <div
+      #graphHost
+      class="fg-canvas"
+      role="img"
+      [attr.aria-label]="ariaSummary()"
+    ></div>
+
+    @if (loading()) {
+      <mat-progress-bar class="fg-progress" mode="indeterminate" />
+    }
+
+    <!-- toolbar -->
+    <div class="fg-toolbar" role="toolbar" aria-label="Graph tools">
+      @if (!isPanelVisible()) {
+        <button
+          type="button"
+          mat-icon-button
+          matTooltip="Show facets panel"
+          aria-label="Show facets panel"
+          (click)="togglePanel()"
+        >
+          <mat-icon>menu</mat-icon>
+        </button>
+        <span class="fg-sep" aria-hidden="true"></span>
+      }
+      <button
+        type="button"
+        mat-icon-button
+        class="fg-mode"
+        [matTooltip]="mode() === '2d' ? 'Switch to 3D' : 'Switch to 2D'"
+        [attr.aria-label]="mode() === '2d' ? 'Switch to 3D' : 'Switch to 2D'"
+        [disabled]="loading()"
+        (click)="toggleMode()"
+      >
+        <span class="fg-mode-label">{{ mode() === "2d" ? "3D" : "2D" }}</span>
+      </button>
+      <span class="fg-sep" aria-hidden="true"></span>
+      <button
+        type="button"
+        mat-icon-button
+        matTooltip="Zoom in"
+        aria-label="Zoom in"
+        (click)="zoomBy(1.5)"
+      >
+        <mat-icon>zoom_in</mat-icon>
+      </button>
+      <button
+        type="button"
+        mat-icon-button
+        matTooltip="Zoom out"
+        aria-label="Zoom out"
+        (click)="zoomBy(1 / 1.5)"
+      >
+        <mat-icon>zoom_out</mat-icon>
+      </button>
+      <button
+        type="button"
+        mat-icon-button
+        matTooltip="Fit to view"
+        aria-label="Fit to view"
+        (click)="zoomToFit()"
+      >
+        <mat-icon>fit_screen</mat-icon>
+      </button>
+      <button
+        type="button"
+        mat-icon-button
+        matTooltip="Release pinned nodes and redo the layout"
+        aria-label="Redo the layout"
+        (click)="relayout()"
+      >
+        <mat-icon>restart_alt</mat-icon>
+      </button>
+      <span class="fg-sep" aria-hidden="true"></span>
+      <button
+        type="button"
+        mat-icon-button
+        matTooltip="Export as SVG"
+        aria-label="Export as SVG"
+        [disabled]="!stats().facets"
+        (click)="exportSvg()"
+      >
+        <mat-icon>download</mat-icon>
+      </button>
+    </div>
+
+    <!-- stats -->
+    <div class="fg-stats" aria-live="polite">
+      {{ stats().facets }} facets · {{ stats().parts }} parts ·
+      {{ stats().links }} links
+    </div>
+
+    <!-- empty states -->
+    @if (!facets().length) {
+      <div class="fg-hint">
+        <mat-icon>hub</mat-icon>
+        <p>No facets to display.</p>
+      </div>
+    } @else if (!stats().facets) {
+      <div class="fg-hint">
+        <mat-icon>checklist</mat-icon>
+        <p>Check some facets to populate the graph.</p>
+        <button type="button" mat-stroked-button (click)="checkAll()">
+          show all
+        </button>
+      </div>
+    }
+
+    <!-- error -->
+    @if (error(); as message) {
+      <div class="fg-error" role="alert">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ message }}</span>
+        <button
+          type="button"
+          mat-icon-button
+          aria-label="Dismiss"
+          (click)="error.set(null)"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+    }
+
+    <!-- selected node details -->
+    @if (selectedNode(); as node) {
+      <div
+        class="fg-details"
+        role="region"
+        aria-label="Selected node"
+        animate.enter="fg-details-enter"
+      >
+        <header class="fg-details-header">
+          <span
+            class="fg-details-swatch"
+            [class.fg-details-swatch-part]="node.kind === 'part'"
+            [style.background-color]="node.color"
+          ></span>
+          <div class="fg-details-titles">
+            <div class="fg-details-title">{{ node.label }}</div>
+            <code class="fg-details-id">{{
+              node.kind === "facet" ? node.facet?.id : node.typeId
+            }}</code>
+          </div>
+          <button
+            type="button"
+            mat-icon-button
+            aria-label="Close details"
+            (click)="selectNode(null)"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        </header>
+        <div class="fg-details-body">
+          @if (node.kind === "facet") {
+            @if (node.facet?.description) {
+              <p class="fg-details-desc">{{ node.facet?.description }}</p>
+            }
+            <p class="fg-details-meta">
+              {{ node.facet?.partDefinitions?.length || 0 }} parts,
+              {{ getRequiredCount(node.facet!) }} required
+            </p>
+            <div class="fg-details-actions">
+              <button
+                type="button"
+                mat-stroked-button
+                (click)="showOnly(node.facet!.id)"
+              >
+                <mat-icon>filter_center_focus</mat-icon> only this
+              </button>
+              <button
+                type="button"
+                mat-stroked-button
+                (click)="setFacetChecked(node.facet!.id, false)"
+              >
+                <mat-icon>visibility_off</mat-icon> hide
+              </button>
+            </div>
+          } @else {
+            <ul class="fg-details-defs">
+              @for (ref of node.parts; track $index) {
+                <li [class.fg-def-off]="!node.facetIds.includes(ref.facetId)">
+                  <div class="fg-def-head">
+                    <span class="fg-def-facet">{{
+                      getFacetLabel(ref.facetId)
+                    }}</span>
+                    @if (ref.definition.isRequired) {
+                      <span class="fg-chip">required</span>
+                    }
+                    @if (!node.facetIds.includes(ref.facetId)) {
+                      <span class="fg-chip fg-chip-muted">hidden</span>
+                    }
+                  </div>
+                  <div class="fg-def-name">
+                    {{ ref.definition.name }}
+                    @if (ref.definition.roleId) {
+                      <code>{{ ref.definition.roleId }}</code>
+                    }
+                  </div>
+                  @if (ref.definition.description) {
+                    <div class="fg-def-desc">
+                      {{ ref.definition.description }}
+                    </div>
+                  }
+                  @if (ref.definition.groupKey || ref.definition.sortKey) {
+                    <div class="fg-def-keys">
+                      @if (ref.definition.groupKey) {
+                        group <code>{{ ref.definition.groupKey }}</code>
+                      }
+                      @if (ref.definition.sortKey) {
+                        sort <code>{{ ref.definition.sortKey }}</code>
+                      }
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- legend -->
+    @if (viewOptions().legend && stats().facets) {
+      <div class="fg-legend" aria-label="Legend">
+        <div class="fg-legend-row">
+          <span class="fg-lg-facet"></span> facet
+        </div>
+        <div class="fg-legend-row">
+          <span class="fg-lg-part"></span> part
+        </div>
+        @if (viewOptions().sharedParts) {
+          <div class="fg-legend-row">
+            <span class="fg-lg-part fg-lg-shared"></span> shared part
+          </div>
+        }
+        <div class="fg-legend-row">
+          <span class="fg-lg-line"></span> required
+        </div>
+        <div class="fg-legend-row">
+          <span class="fg-lg-line fg-lg-dashed"></span> optional
+        </div>
+        @if (viewOptions().roleLabels) {
+          <div class="fg-legend-row">
+            <span class="fg-lg-role">role</span> role ID
+          </div>
+        }
+        <div class="fg-legend-help">
+          drag to pin · click to inspect · scroll to zoom
+        </div>
+      </div>
+    }
+  </section>
+</div>

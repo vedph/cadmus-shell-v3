@@ -286,6 +286,87 @@ describe('ForceGraphRendererComponent', () => {
     });
   });
 
+  describe('regressions', () => {
+    // a fake 2D canvas context recording the calls made to it
+    function createFakeContext(): { ctx: any; calls: string[] } {
+      const calls: string[] = [];
+      const ctx: any = new Proxy(
+        { measureText: () => ({ width: 10 }) },
+        {
+          get: (target: any, prop: string) =>
+            prop in target
+              ? target[prop]
+              : (...args: any[]) => {
+                  calls.push(prop);
+                },
+          set: () => true,
+        },
+      );
+      return { ctx, calls };
+    }
+
+    it('drawNode should draw nodes lying on an axis (coordinate 0)', () => {
+      const { ctx, calls } = createFakeContext();
+      (component as any).drawNode(
+        { id: 'N1', x: 0, y: 0, __nodeData: { id: 'N1', label: 'Alpha' } },
+        ctx,
+        1,
+      );
+      expect(calls).toContain('arc');
+      expect(calls).toContain('fillText');
+    });
+
+    it('drawNode should skip nodes not yet positioned', () => {
+      const { ctx, calls } = createFakeContext();
+      (component as any).drawNode(
+        { id: 'N1', __nodeData: { id: 'N1', label: 'Alpha' } },
+        ctx,
+        1,
+      );
+      expect(calls).toEqual([]);
+    });
+
+    it('drawLink should draw the label of links starting at the origin', () => {
+      const { ctx, calls } = createFakeContext();
+      (component as any).drawLink(
+        { source: { x: 0, y: 0 }, target: { x: 100, y: 0 }, label: 'rel' },
+        ctx,
+        1,
+      );
+      expect(calls).toContain('fillText');
+    });
+
+    it('should release the WebGL context when disposing a 3D graph', () => {
+      const forceContextLoss = vi.fn();
+      const destructor = vi.fn();
+      (component as any).graph = {
+        renderer: () => ({ forceContextLoss }),
+        _destructor: destructor,
+      };
+      (component as any).disposeGraph();
+      expect(destructor).toHaveBeenCalled();
+      expect(forceContextLoss).toHaveBeenCalled();
+      expect((component as any).graph).toBeNull();
+    });
+
+    it('should dispose a 2D graph, which has no renderer', () => {
+      const destructor = vi.fn();
+      (component as any).graph = { _destructor: destructor };
+      expect(() => (component as any).disposeGraph()).not.toThrow();
+      expect(destructor).toHaveBeenCalled();
+    });
+
+    it('should display the mode actually rendered, even if not bound back', () => {
+      (component as any).currentMode = '2d';
+      (component as any).createGraph = vi.fn();
+      (component as any).updateGraphData = vi.fn();
+      component.toggleMode();
+      expect((component as any).displayMode()).toBe('3d');
+      // the mode input is unchanged
+      expect(component.mode()).toBe('2d');
+    });
+  });
+
   describe('setupSubscriptions', () => {
     it('should invoke updateGraphData/centerView/zoomToFit when the corresponding subjects emit', () => {
       const update$ = new Subject<boolean>();

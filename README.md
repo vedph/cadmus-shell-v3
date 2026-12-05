@@ -122,6 +122,8 @@ graph LR;
   cadmus-thesaurus-editor --> cadmus-api
   cadmus-thesaurus-editor --> cadmus-state
   cadmus-thesaurus-editor --> cadmus-ui
+  cadmus-profile-view --> ngx-tools
+  cadmus-profile-view --> cadmus-core
   cadmus-thesaurus-editor --> cadmus-thesaurus-ui
   cadmus-thesaurus-list --> ngx-tools
   cadmus-thesaurus-list --> ngx-mat-tools

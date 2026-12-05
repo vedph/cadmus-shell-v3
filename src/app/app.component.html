@@ -19,6 +19,15 @@
         <button type="button" mat-button routerLink="/search">Search</button>
         <!-- graph menu -->
         <button type="button" mat-button routerLink="/graph">Graph</button>
+        <!-- facets graph menu -->
+        <button
+          type="button"
+          mat-button
+          routerLink="/facets/graph"
+          matTooltip="Overview of the defined items and parts"
+        >
+          Facets
+        </button>
         <!-- stats menu -->
         <button type="button" mat-button routerLink="/stats">Stats</button>
       }
@@ -102,6 +111,7 @@
       @if (logged()) {
         <a mat-menu-item routerLink="/search">Search</a>
         <a mat-menu-item routerLink="/graph">Graph</a>
+        <a mat-menu-item routerLink="/facets/graph">Facets</a>
         <a mat-menu-item routerLink="/stats">Stats</a>
       }
       <button type="button" mat-menu-item [matMenuTriggerFor]="demoMenu">

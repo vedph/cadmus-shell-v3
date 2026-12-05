@@ -1,0 +1,26 @@
+<div class="page">
+  <header class="page-header">
+    <h2>Facets</h2>
+    <span class="page-subtitle"
+      >Overview of the items and parts defined in this Cadmus profile</span
+    >
+    <span class="fill"></span>
+    <button
+      type="button"
+      mat-icon-button
+      matTooltip="Reload facets"
+      aria-label="Reload facets"
+      [disabled]="loading()"
+      (click)="reload()"
+    >
+      <mat-icon>refresh</mat-icon>
+    </button>
+  </header>
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  <cadmus-facet-graph class="graph" [facets]="facets()" />
+</div>

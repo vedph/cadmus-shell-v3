@@ -1,0 +1,557 @@
+:host {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  overflow: hidden;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  --fg-panel-width: 288px;
+  --fg-radius: var(--mat-sys-corner-medium, 12px);
+  --fg-overlay-bg: color-mix(
+    in srgb,
+    var(--mat-sys-surface-container) 92%,
+    transparent
+  );
+}
+
+.fg-root {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--fg-radius);
+  overflow: hidden;
+  background: var(--mat-sys-surface);
+}
+
+/* ── side panel ─────────────────────────────────────────────────────────── */
+.fg-panel {
+  flex: 0 0 var(--fg-panel-width);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: var(--fg-panel-width);
+  box-sizing: border-box;
+  padding: 8px 8px 12px 12px;
+  gap: 8px;
+  border-right: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container-low);
+  z-index: 3;
+}
+.fg-compact .fg-panel {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: min(var(--fg-panel-width), 86%);
+  box-shadow: var(--mat-sys-level3);
+  background: var(--mat-sys-surface-container);
+}
+.fg-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: color-mix(in srgb, var(--mat-sys-scrim, #000) 32%, transparent);
+}
+
+.fg-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+.fg-panel-title {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+}
+.fg-count {
+  padding: 0 8px;
+  border-radius: 999px;
+  font: var(--mat-sys-label-medium);
+  line-height: 20px;
+  color: var(--mat-sys-on-secondary-container);
+  background: var(--mat-sys-secondary-container);
+}
+.fg-fill {
+  flex: 1 1 auto;
+}
+
+.fg-filter {
+  width: 100%;
+}
+
+.fg-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.fg-bulk button {
+  min-width: 0;
+  padding: 0 10px;
+}
+
+.fg-facets {
+  flex: 1 1 auto;
+  min-height: 96px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.fg-facet {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 2px;
+  border-radius: var(--mat-sys-corner-small, 8px);
+  transition: background-color 120ms ease;
+}
+.fg-facet:hover,
+.fg-facet:focus-within {
+  background: var(--mat-sys-surface-container-highest);
+}
+.fg-facet-check {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.fg-facet-check ::ng-deep .mdc-form-field {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+}
+.fg-facet-check ::ng-deep label {
+  min-width: 0;
+  overflow: hidden;
+}
+.fg-facet-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.fg-facet-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fg-swatch {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--mat-sys-on-surface) 30%, transparent);
+}
+.fg-facet-off .fg-facet-name {
+  color: var(--mat-sys-on-surface-variant);
+}
+.fg-facet-off .fg-swatch {
+  opacity: 0.45;
+}
+.fg-badge {
+  flex: 0 0 auto;
+  min-width: 22px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  text-align: center;
+  font: var(--mat-sys-label-small);
+  line-height: 18px;
+  color: var(--mat-sys-on-surface-variant);
+  background: var(--mat-sys-surface-container-high);
+}
+.fg-only {
+  flex: 0 0 auto;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.fg-facet:hover .fg-only,
+.fg-facet:focus-within .fg-only,
+.fg-only:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .fg-only {
+    opacity: 1;
+  }
+}
+.fg-empty-list {
+  padding: 12px 4px;
+  color: var(--mat-sys-on-surface-variant);
+  font-style: italic;
+}
+
+.fg-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fg-options-title {
+  margin: 4px 0 0;
+  font: var(--mat-sys-title-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+.fg-part-label {
+  width: 100%;
+  margin-top: 4px;
+}
+
+/* ── stage ──────────────────────────────────────────────────────────────── */
+.fg-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  background:
+    radial-gradient(
+      circle at 1px 1px,
+      color-mix(in srgb, var(--mat-sys-on-surface) 9%, transparent) 1px,
+      transparent 0
+    )
+    0 0 / 22px 22px,
+    var(--mat-sys-surface);
+}
+.fg-canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.fg-progress {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 2;
+}
+
+/* overlays share the same "floating card" look */
+.fg-toolbar,
+.fg-stats,
+.fg-legend,
+.fg-details,
+.fg-error {
+  position: absolute;
+  z-index: 1;
+  border-radius: var(--fg-radius);
+  background: var(--fg-overlay-bg);
+  backdrop-filter: blur(6px);
+  box-shadow: var(--mat-sys-level2);
+}
+
+.fg-toolbar {
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: calc(100% - 20px);
+  padding: 2px 4px;
+}
+.fg-sep {
+  width: 1px;
+  height: 24px;
+  margin: 0 2px;
+  background: var(--mat-sys-outline-variant);
+}
+.fg-mode-label {
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.fg-stats {
+  left: 10px;
+  bottom: 10px;
+  padding: 4px 10px;
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+  pointer-events: none;
+}
+
+.fg-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--mat-sys-on-surface-variant);
+  text-align: center;
+  pointer-events: none;
+}
+.fg-hint mat-icon {
+  width: 48px;
+  height: 48px;
+  font-size: 48px;
+  opacity: 0.6;
+}
+.fg-hint p {
+  margin: 0;
+  font: var(--mat-sys-body-large);
+}
+.fg-hint button {
+  pointer-events: auto;
+}
+
+.fg-error {
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 32px);
+  padding: 2px 4px 2px 12px;
+  color: var(--mat-sys-on-error-container);
+  background: var(--mat-sys-error-container);
+}
+
+/* selected node details */
+.fg-details {
+  left: 10px;
+  top: 10px;
+  display: flex;
+  flex-direction: column;
+  width: min(340px, calc(100% - 20px));
+  max-height: calc(100% - 64px);
+  overflow: hidden;
+}
+.fg-details-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px 6px 12px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+.fg-details-swatch {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 18px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--mat-sys-on-surface) 30%, transparent);
+}
+.fg-details-swatch-part {
+  width: 18px;
+  border-radius: 50%;
+}
+.fg-details-titles {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.fg-details-title {
+  font: var(--mat-sys-title-small);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fg-details-id {
+  font-size: 12px;
+  color: var(--mat-sys-on-surface-variant);
+  word-break: break-all;
+}
+.fg-details-body {
+  padding: 8px 12px 12px;
+  overflow-y: auto;
+}
+.fg-details-desc {
+  margin: 0 0 8px;
+}
+.fg-details-meta {
+  margin: 0 0 8px;
+  color: var(--mat-sys-on-surface-variant);
+}
+.fg-details-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fg-details-defs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fg-details-defs li {
+  padding: 6px 8px;
+  border-radius: var(--mat-sys-corner-small, 8px);
+  background: var(--mat-sys-surface-container-high);
+}
+.fg-details-defs li.fg-def-off {
+  opacity: 0.65;
+}
+.fg-def-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fg-def-facet {
+  font: var(--mat-sys-label-large);
+}
+.fg-def-name code,
+.fg-def-keys code {
+  font-size: 12px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--mat-sys-surface-container-highest);
+}
+.fg-def-desc,
+.fg-def-keys {
+  margin-top: 2px;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+.fg-chip {
+  padding: 0 6px;
+  border-radius: 999px;
+  font: var(--mat-sys-label-small);
+  line-height: 16px;
+  color: var(--mat-sys-on-tertiary-container);
+  background: var(--mat-sys-tertiary-container);
+}
+.fg-chip-muted {
+  color: var(--mat-sys-on-surface-variant);
+  background: var(--mat-sys-surface-container-highest);
+}
+
+/* legend */
+.fg-legend {
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 12px;
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+  pointer-events: none;
+}
+.fg-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fg-lg-facet {
+  width: 22px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--mat-sys-primary);
+}
+.fg-lg-part {
+  width: 10px;
+  height: 10px;
+  margin: 0 6px;
+  border-radius: 50%;
+  background: var(--mat-sys-tertiary);
+}
+.fg-lg-shared {
+  box-shadow:
+    0 0 0 2px var(--fg-overlay-bg),
+    0 0 0 3px var(--mat-sys-tertiary);
+}
+.fg-lg-line {
+  width: 22px;
+  border-top: 2px solid var(--mat-sys-on-surface-variant);
+}
+.fg-lg-dashed {
+  border-top-width: 1px;
+  border-top-style: dashed;
+}
+.fg-lg-role {
+  padding: 0 5px;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 14px;
+}
+.fg-legend-help {
+  margin-top: 4px;
+  font: var(--mat-sys-label-small);
+  opacity: 0.85;
+}
+.fg-compact .fg-legend-help {
+  display: none;
+}
+
+/* in narrow layouts, keep the overlays out of each other's way */
+.fg-compact .fg-details {
+  top: auto;
+  bottom: 10px;
+  max-height: 55%;
+  z-index: 2;
+}
+.fg-compact .fg-legend {
+  bottom: 44px;
+}
+
+/* tooltips created by force-graph live outside Angular's encapsulation */
+:host ::ng-deep .float-tooltip-kap {
+  padding: 6px 10px;
+  border-radius: var(--mat-sys-corner-small, 8px);
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-inverse-on-surface);
+  background: var(--mat-sys-inverse-surface);
+  box-shadow: var(--mat-sys-level2);
+  max-width: 320px;
+}
+:host ::ng-deep .cadmus-fg-tip b {
+  font-weight: 600;
+}
+:host ::ng-deep .cadmus-fg-tip-id {
+  font-family: ui-monospace, monospace;
+  opacity: 0.8;
+}
+:host ::ng-deep .cadmus-fg-tip-desc {
+  margin-top: 4px;
+  opacity: 0.9;
+}
+
+/* ── animations ─────────────────────────────────────────────────────────── */
+.fg-panel-enter {
+  animation: fg-slide-in 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.fg-panel-leave {
+  animation: fg-slide-in 160ms cubic-bezier(0.3, 0, 1, 1) reverse;
+}
+.fg-fade-enter {
+  animation: fg-fade 200ms ease-out;
+}
+.fg-fade-leave {
+  animation: fg-fade 160ms ease-in reverse;
+}
+.fg-details-enter {
+  animation: fg-pop 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+@keyframes fg-slide-in {
+  from {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+}
+@keyframes fg-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fg-pop {
+  from {
+    transform: translateY(-6px) scale(0.98);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fg-panel-enter,
+  .fg-panel-leave,
+  .fg-fade-enter,
+  .fg-fade-leave,
+  .fg-details-enter {
+    animation: none;
+  }
+}

@@ -17,6 +17,7 @@
     "build:gen": "ng build @myrmidon/cadmus-part-general-ui && ng build @myrmidon/cadmus-part-general-pg",
     "build:imp": "ng build @myrmidon/cadmus-profile-import",
     "build:prd": "ng build @myrmidon/cadmus-profile-editor",
+    "build:prv": "ng build @myrmidon/cadmus-profile-view",
     "build:phi": "ng build @myrmidon/cadmus-part-philology-ui && ng build @myrmidon/cadmus-part-philology-pg",
     "build:itm": "ng build @myrmidon/cadmus-item-list && ng build @myrmidon/cadmus-item-editor && ng build @myrmidon/cadmus-item-search && ng build @myrmidon/cadmus-layer-demo",
     "build:grp": "ng build @myrmidon/cadmus-graph-ui && ng build @myrmidon/cadmus-graph-ui-ex && ng build @myrmidon/cadmus-graph-pg && ng build @myrmidon/cadmus-graph-pg-ex",
@@ -26,7 +27,7 @@
     "build:tax": "ng build @myrmidon/cadmus-part-taxo-ui && ng build @myrmidon/cadmus-part-taxo-pg",
     "build:dif": "ng build @myrmidon/cadmus-ui-diff",
     "build:his": "ng build @myrmidon/cadmus-ui-history",
-    "build:lib": "pnpm run check-libs && pnpm run build:cor && pnpm run build:api && pnpm run build:ui && pnpm run build:itm && pnpm run build:ths && pnpm run build:tht && pnpm run build:gen && pnpm run build:phi && pnpm run build:grp && pnpm run build:pre && pnpm run build:flg && pnpm run build:sta && pnpm run build:tax && pnpm run build:dif && pnpm run build:his && pnpm run build:imp && pnpm run build:prd",
+    "build:lib": "pnpm run check-libs && pnpm run build:cor && pnpm run build:api && pnpm run build:ui && pnpm run build:itm && pnpm run build:ths && pnpm run build:tht && pnpm run build:gen && pnpm run build:phi && pnpm run build:grp && pnpm run build:pre && pnpm run build:flg && pnpm run build:sta && pnpm run build:tax && pnpm run build:dif && pnpm run build:his && pnpm run build:imp && pnpm run build:prd && pnpm run build:prv",
     "build:all": "pnpm run build:lib && ng build",
     "test:cor": "ng test @myrmidon/cadmus-core --watch=false",
     "test:api": "ng test @myrmidon/cadmus-api --watch=false",
@@ -36,6 +37,7 @@
     "test:gen": "ng test @myrmidon/cadmus-part-general-ui --watch=false && ng test @myrmidon/cadmus-part-general-pg --watch=false",
     "test:imp": "ng test @myrmidon/cadmus-profile-import --watch=false",
     "test:prd": "ng test @myrmidon/cadmus-profile-editor --watch=false",
+    "test:prv": "ng test @myrmidon/cadmus-profile-view --watch=false",
     "test:phi": "ng test @myrmidon/cadmus-part-philology-ui --watch=false && ng test @myrmidon/cadmus-part-philology-pg --watch=false",
     "test:itm": "ng test @myrmidon/cadmus-item-list --watch=false && ng test @myrmidon/cadmus-item-editor --watch=false && ng test @myrmidon/cadmus-item-search --watch=false && ng test @myrmidon/cadmus-layer-demo --watch=false",
     "test:grp": "ng test @myrmidon/cadmus-graph-ui --watch=false && ng test @myrmidon/cadmus-graph-ui-ex --watch=false && ng test @myrmidon/cadmus-graph-pg --watch=false && ng test @myrmidon/cadmus-graph-pg-ex --watch=false",
@@ -45,7 +47,7 @@
     "test:tax": "ng test @myrmidon/cadmus-part-taxo-ui --watch=false && ng test @myrmidon/cadmus-part-taxo-pg --watch=false",
     "test:dif": "ng test @myrmidon/cadmus-ui-diff --watch=false",
     "test:his": "ng test @myrmidon/cadmus-ui-history --watch=false",
-    "test:all": "pnpm run check-libs && pnpm run test:cor && pnpm run test:api && pnpm run test:ui && pnpm run test:itm && pnpm run test:ths && pnpm run test:tht && pnpm run test:gen && pnpm run test:phi && pnpm run test:grp && pnpm run test:pre && pnpm run test:flg && pnpm run test:sta && pnpm run test:tax && pnpm run test:dif && pnpm run test:his && pnpm run test:imp && pnpm run test:prd"
+    "test:all": "pnpm run check-libs && pnpm run test:cor && pnpm run test:api && pnpm run test:ui && pnpm run test:itm && pnpm run test:ths && pnpm run test:tht && pnpm run test:gen && pnpm run test:phi && pnpm run test:grp && pnpm run test:pre && pnpm run test:flg && pnpm run test:sta && pnpm run test:tax && pnpm run test:dif && pnpm run test:his && pnpm run test:imp && pnpm run test:prd && pnpm run test:prv"
   },
   "overrides": {
     "d3-selection": "3.0.1"

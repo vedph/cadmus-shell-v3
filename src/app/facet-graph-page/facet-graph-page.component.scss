@@ -1,0 +1,52 @@
+:host {
+  display: block;
+}
+
+/* the page fills the viewport below the app toolbar, leaving room for the
+   footer, so that the graph uses all the available space */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  height: calc(100dvh - 120px);
+  min-height: 420px;
+  padding: 8px 16px;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
+.page-header h2 {
+  margin: 0;
+}
+.page-subtitle {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+.fill {
+  flex: 1 1 auto;
+}
+
+.error {
+  margin: 0;
+  color: var(--mat-sys-error);
+}
+
+.graph {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding: 4px;
+    height: calc(100dvh - 104px);
+  }
+  .page-subtitle {
+    display: none;
+  }
+}

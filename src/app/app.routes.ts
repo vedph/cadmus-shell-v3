@@ -158,6 +158,15 @@ export const routes: Routes = [
       ),
     canActivate: [jwtGuard],
   },
+  // cadmus - profile view
+  {
+    path: 'facets/graph',
+    loadComponent: () =>
+      import('./facet-graph-page/facet-graph-page.component').then(
+        (module) => module.FacetGraphPageComponent,
+      ),
+    canActivate: [jwtGuard],
+  },
   // cadmus - preview
   {
     path: 'preview',
