@@ -1,5 +1,6 @@
 # History
 
+- 2026-12-06: updated Angular and packages.
 - 2026-12-05: 🆕 **facets graph**. New library `@myrmidon/cadmus-profile-view`, with `FacetGraphComponent` (`cadmus-facet-graph`): an interactive 2D/3D force-directed graph of the facets of a profile and their parts. Facets are colored cards and parts are colored circles, with the role ID of each part as the label of its link. Facets can be checked or unchecked, with smooth transitions. The graph supports zoom, pan, node dragging, hover highlighting, a details card, a legend, view options (shared part nodes, part labels, role labels, auto-fit) and SVG export. The graph libraries are loaded lazily, and three.js only when 3D is first used. See its [README](projects/myrmidon/cadmus-profile-view/README.md). The shell has a new "Facets" page using it (route `facets/graph`).
   - `@myrmidon/cadmus-graph-ui-ex` (20.0.3), fixes in `ForceGraphRendererComponent`:
     - 🐛 in 2D, nodes and link labels with a coordinate equal to 0 were not drawn, because of a falsy check on their coordinates.
