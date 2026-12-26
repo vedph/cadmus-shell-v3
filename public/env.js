@@ -31,6 +31,9 @@
   // set to false to skip checking page availability (e.g. when CORS is not allowed)
   // window.__env.helpUrlCheck = true;
 
-  window.__env.helpUrlTemplate = ["https://vedph.github.io/cadmus-help/parts/{typeId}{separator}{roleId}{separator}{frRoleId}.html"];
+  window.__env.helpUrlTemplate = [
+    "https://vedph.github.io/cadmus-help/parts/{typeId}{separator}{roleId}{separator}{frRoleId}.html",
+    "https://vedph.github.io/cadmus-help/fragments/{typeId}{separator}{roleId}{separator}{frRoleId}.html",
+  ];
   window.__env.helpUrlCheck = true;
 })(this);
