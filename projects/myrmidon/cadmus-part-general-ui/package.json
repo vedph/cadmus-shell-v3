@@ -1,6 +1,6 @@
 {
   "name": "@myrmidon/cadmus-part-general-ui",
-  "version": "20.0.2",
+  "version": "20.0.3",
   "description": "Cadmus - generic parts.",
   "exports": {
     ".": "./src/public-api.ts"
@@ -23,18 +23,18 @@
     "@jean-merelis/ngx-monaco-editor": "^21.0.0",
     "@myrmidon/ngx-tools": "^3.0.2",
     "@myrmidon/ngx-mat-tools": "^3.0.1",
-    "@myrmidon/cadmus-refs-asserted-ids": "^11.0.5",
-    "@myrmidon/cadmus-refs-doc-references": "^11.0.2",
-    "@myrmidon/cadmus-refs-historical-date": "10.0.2",
-    "@myrmidon/cadmus-refs-asserted-chronotope": "12.0.2",
-    "@myrmidon/cadmus-refs-assertion": "11.0.5",
-    "@myrmidon/cadmus-refs-proper-name": "11.0.2",
-    "@myrmidon/cadmus-text-ed": "^11.0.2",
-    "@myrmidon/cadmus-core": "^20.0.0",
-    "@myrmidon/cadmus-ui": "^20.0.0",
-    "@myrmidon/cadmus-ui-thestaxo": "^0.0.1"
+    "@myrmidon/cadmus-refs-asserted-ids": "^11.1.1",
+    "@myrmidon/cadmus-refs-doc-references": "^11.0.4",
+    "@myrmidon/cadmus-refs-historical-date": "11.0.0",
+    "@myrmidon/cadmus-refs-asserted-chronotope": "13.0.0",
+    "@myrmidon/cadmus-refs-assertion": "11.0.7",
+    "@myrmidon/cadmus-refs-proper-name": "11.0.5",
+    "@myrmidon/cadmus-text-ed": "^11.0.5",
+    "@myrmidon/cadmus-core": "^20.1.0",
+    "@myrmidon/cadmus-ui": "^20.2.1",
+    "@myrmidon/cadmus-ui-thestaxo": "^0.0.2"
   },
   "dependencies": {
-    "marked": "^18.0.14"
+    "marked": "^18.4.4"
   }
 }

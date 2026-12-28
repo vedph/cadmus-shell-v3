@@ -294,7 +294,7 @@ describe('AssertedHistoricalDatesPartComponent', () => {
       expect(plain(component.form.dates().value())).toEqual([makeDate(100), makeDate(300)]);
     });
 
-    it('should reject a date whose sort value duplicates an existing one', () => {
+    it('should reject a date equal to an existing one', () => {
       component.form.dates().value.set([makeDate(100)]);
       component.addDate();
 
@@ -305,6 +305,26 @@ describe('AssertedHistoricalDatesPartComponent', () => {
       // the editor stays open since closeDate() is only reached past the
       // duplicate check
       expect(component.editedIndex()).toBe(-1);
+    });
+
+    it('should save an edited date with unchanged points', () => {
+      component.form.dates().value.set([makeDate(100), makeDate(200)]);
+      component.editDate(makeDate(100), 0);
+
+      component.saveDate({ ...makeDate(100), tag: 'x' });
+
+      expect(component.form.dates().value()[0].tag).toBe('x');
+      expect(component.form.dates().value().length).toBe(2);
+      expect(component.edited()).toBeUndefined();
+    });
+
+    it('should append a different date with the same sort value', () => {
+      component.form.dates().value.set([makeDate(1235)]);
+      component.addDate();
+
+      component.saveDate({ a: { value: 1230, slide: 10 } });
+
+      expect(component.form.dates().value().length).toBe(2);
     });
 
     it('should mark the dates control dirty after a successful save', () => {

@@ -156,14 +156,18 @@ export class AssertedHistoricalDatesPartComponent extends ModelEditorComponentBa
   }
 
   public saveDate(entry: AssertedHistoricalDate): void {
-    // ensure that no date exists with the same value
-    let newValue = new HistoricalDate(entry).getSortValue();
+    // ensure that no other date is equal to this one. Do not compare their
+    // sort values, because different dates can have the same value (e.g. 1235
+    // and 1230:1240); their text instead includes all their data
+    const text = new HistoricalDate(entry).toString();
     if (
       this.form
         .dates()
         .value()
-        .map((e) => new HistoricalDate(e).getSortValue())
-        .includes(newValue)
+        .some(
+          (e, i) =>
+            i !== this.editedIndex() && new HistoricalDate(e).toString() === text
+        )
     ) {
       return;
     }

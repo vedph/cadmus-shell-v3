@@ -1,5 +1,8 @@
 # History
 
+- 2026-12-26: `@myrmidon/cadmus-part-general-ui`: fixes in `AssertedHistoricalDatesPartComponent`:
+  - 🐛 an edited date could not be saved when its position in time was unchanged (e.g. when changing only its tag or assertion).
+  - 🐛 a date different from the others could not be added when it had the same sort value (e.g. `1230:1240` and `1235`).
 - 2026-12-18: updated Angular and packages.
 - 2026-12-06: updated Angular and packages.
 - 2026-12-05: 🆕 **facets graph**. New library `@myrmidon/cadmus-profile-view`, with `FacetGraphComponent` (`cadmus-facet-graph`): an interactive 2D/3D force-directed graph of the facets of a profile and their parts. Facets are colored cards and parts are colored circles, with the role ID of each part as the label of its link. Facets can be checked or unchecked, with smooth transitions. The graph supports zoom, pan, node dragging, hover highlighting, a details card, a legend, view options (shared part nodes, part labels, role labels, auto-fit) and SVG export. The graph libraries are loaded lazily, and three.js only when 3D is first used. See its [README](projects/myrmidon/cadmus-profile-view/README.md). The shell has a new "Facets" page using it (route `facets/graph`).
