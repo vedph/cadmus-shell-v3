@@ -1,28 +1,20 @@
-<div class="cadmus-text-span-view-row">
-  <!-- rows -->
-  @for (row of rows(); track $index) {
-    <div class="row">
-      <!-- row -->
-      @for (segment of row; track segment._uniqueId) {
-        <!-- col -->
-        <div
-          class="col"
-          (click)="onSegmentClick(segment)"
-          [style.background-color]="getSegmentColor(segment)"
-          [style.color]="getSegmentColor(segment) | colorToContrast"
-        >
-          <div class="bar">
-            <minichart-bar
-              [data]="segment.chartItems || []"
-              [options]="chartOptions"
-              (itemClicked)="onChartItemClicked($event)"
-            />
-          </div>
-          <div class="text">
-            {{ segment.text }}
-          </div>
-        </div>
-      }
-    </div>
+<div class="text" [style.--mark-height.px]="markHeight()">
+  @for (line of decoratedLines(); track $index) {
+    <div class="nr" aria-hidden="true">{{ $index + 1 }}</div>
+    <!-- prettier-ignore -->
+    <div class="line">@for (span of line; track span.index) {@if (span.fragments.length) {<span
+        class="annotated"
+        role="button"
+        [class.selected]="isSelected(span)"
+        [style.background]="span.background"
+        [style.padding-bottom.px]="span.layers.length * 4"
+        [attr.data-span]="span.index"
+        [attr.aria-pressed]="isSelected(span)"
+        [attr.aria-label]="span.text + ': ' + span.label"
+        [attr.tabindex]="span.index === tabIndex() ? 0 : -1"
+        [title]="span.label"
+        (click)="onSpanClick(span)"
+        (keydown)="onKeydown($event, span)"
+      >{{ span.text }}</span>} @else {<span>{{ span.text }}</span>}}</div>
   }
 </div>

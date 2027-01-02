@@ -2,9 +2,6 @@
 Preview styles. By convention they all start with prefix "pv-".
 */
 
-.pv-muted {
-  color: silver;
-}
 .pv-flex-row {
   display: flex;
   gap: 8px;
@@ -55,170 +52,310 @@ div[class*=" it.vedph.token-text-layer|fr.it.vedph.witnesses"] {
   background-color: peachpuff;
 }
 
-/* note */
-
-.note-text {
-  margin: 8px;
-  column-count: 4;
-  column-width: 400px;
+div[class^="it.vedph.token-text-layer|fr.it.vedph.pin-links"],
+div[class*=" it.vedph.token-text-layer|fr.it.vedph.pin-links"] {
+  background-color: lightsteelblue;
 }
 
-/* apparatus layer */
+div[class^="it.vedph.token-text-layer|fr.it.vepdh.metrics"],
+div[class*=" it.vedph.token-text-layer|fr.it.vepdh.metrics"] {
+  background-color: thistle;
+}
+
+div[class^="it.vedph.token-text-layer|fr.it.vedph.epigraphy.ligatures"],
+div[class*=" it.vedph.token-text-layer|fr.it.vedph.epigraphy.ligatures"] {
+  background-color: lightpink;
+}
+
+/* === previews ===
+   Shared by all the previews; colors follow the app theme (light or dark)
+   when its Material variables are available. */
+
+.pv {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.pv a {
+  color: var(--mat-sys-primary, #005cbb);
+  text-decoration: none;
+}
+.pv a:hover {
+  text-decoration: underline;
+}
+.pv code {
+  font-family: Consolas, Menlo, monospace;
+  font-size: 90%;
+}
+
+/* inline values */
+
+.pv-muted,
+.pv-id,
+.pv-loc {
+  color: var(--mat-sys-on-surface-variant, #5f6368);
+}
+.pv-id {
+  font-size: 85%;
+}
+.pv-loc,
+.pv-date,
+.pv-place {
+  font-weight: 500;
+}
+.pv-title {
+  font-size: 110%;
+  font-weight: 600;
+}
+.pv-head {
+  text-decoration: underline;
+}
+.pv-note,
+.pv-rel,
+.pv-affix {
+  font-style: italic;
+}
+.pv-note,
+.pv-affix {
+  color: var(--mat-sys-on-surface-variant, #5f6368);
+}
+.pv-quote::before {
+  content: "“";
+}
+.pv-quote::after {
+  content: "”";
+}
+.pv-cit {
+  font-weight: 500;
+}
+.pv-on {
+  color: #2e7d32;
+  color: light-dark(#2e7d32, #7fd186);
+  font-weight: bold;
+}
+.pv-rank {
+  color: #b05500;
+  color: light-dark(#b05500, #ffb774);
+  font-weight: bold;
+}
+
+/* chips: the kind of data is told by the color */
+
+.pv-chip {
+  display: inline-block;
+  margin: 1px 0;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background-color: #e4e6ea;
+  color: #2b2f36;
+  font-size: 85%;
+  font-style: normal;
+  font-weight: normal;
+  line-height: 1.6;
+}
+.pv-chip .pv-muted {
+  color: #5f6368;
+}
+.pv-chip-type {
+  background-color: #d3e4fd;
+  color: #123a6b;
+}
+.pv-chip-tag {
+  background-color: #cfeeda;
+  color: #0c4a24;
+}
+.pv-chip-lang {
+  background-color: #f1eab9;
+  color: #4d4300;
+}
+.pv-chip-scope {
+  background-color: #ffffff;
+  border-color: #e08a2c;
+  color: #7a4100;
+}
+.pv-chip-warn {
+  background-color: #fbd9d3;
+  color: #7c1d0f;
+}
+
+/* blocks */
+
+.pv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  margin: 4px 0;
+}
+.pv-lemma {
+  margin-bottom: 8px;
+}
+.pv-hdr {
+  margin: 10px 0 4px 0;
+  border-bottom: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
+  color: var(--mat-sys-primary, #005cbb);
+  font-variant: small-caps;
+}
+.pv-card {
+  margin: 8px 0;
+  padding: 6px 10px;
+  border: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
+  border-radius: 6px;
+}
+.pv-card-hdr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+}
+.pv-text {
+  margin: 6px 0;
+  max-width: 80ch;
+}
+.pv-text p {
+  margin: 0 0 6px 0;
+}
+.pv-quote-block {
+  margin: 6px 0;
+  padding: 2px 10px;
+  border-left: 3px solid var(--mat-sys-outline-variant, #c4c6d0);
+  font-style: italic;
+  white-space: pre-wrap;
+}
+.pv-assertion {
+  margin: 2px 0 2px 8px;
+  padding-left: 8px;
+  border-left: 2px solid #e08a2c;
+  font-size: 95%;
+}
+.pv-scroll {
+  display: block;
+  max-height: 480px;
+  overflow: auto;
+}
+.pv-img {
+  display: block;
+  max-width: 100%;
+  max-height: 240px;
+  margin: 6px 0;
+  border-radius: 4px;
+}
+
+/* lists and tables */
+
+.pv-list {
+  margin: 4px 0;
+  padding-left: 24px;
+}
+.pv-list > li {
+  margin: 3px 0;
+}
+.pv-dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 4px 0;
+}
+.pv-dl:empty {
+  display: none;
+}
+.pv-dl > dt {
+  color: var(--mat-sys-on-surface-variant, #5f6368);
+}
+.pv-dl > dd {
+  margin: 0;
+}
+.pv-table,
+.pv-lines {
+  border-collapse: collapse;
+}
+.pv-table th,
+.pv-table td {
+  padding: 2px 10px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
+  text-align: left;
+  vertical-align: baseline;
+}
+.pv-table th {
+  font-weight: 500;
+}
+.pv-table thead th {
+  position: sticky;
+  top: 0;
+  background-color: var(--mat-sys-surface, #ffffff);
+  color: var(--mat-sys-on-surface-variant, #5f6368);
+  font-variant: small-caps;
+}
+.pv-sheets thead th {
+  font-variant: normal;
+}
+.pv-table .pv-nr {
+  text-align: right;
+}
+.pv-lines th {
+  padding: 0 12px 0 0;
+  color: var(--mat-sys-on-surface-variant, #5f6368);
+  font-size: 85%;
+  font-weight: normal;
+  text-align: right;
+  vertical-align: baseline;
+  user-select: none;
+}
+.pv-tile {
+  display: inline-block;
+  margin: 1px 0;
+  padding: 0 6px;
+  border: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
+  border-radius: 4px;
+}
+.pv-tile-data {
+  color: var(--mat-sys-on-surface-variant, #5f6368);
+  font-size: 80%;
+}
+.pv-seq {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+.pv-token {
+  padding: 4px 8px;
+  border: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
+  border-radius: 6px;
+}
+
+/* apparatus */
 
 .apparatus-lemma {
   padding: 2px 4px;
-  border: 1px solid silver;
+  border: 1px solid var(--mat-sys-outline-variant, #c4c6d0);
   border-radius: 4px;
   margin-right: 4px;
-  color: #065e1d;
+  background-color: light-dark(#ffffff, #1b2a1f);
+  color: light-dark(#065e1d, #9fd8ac);
 }
-
+.apparatus-value {
+  color: #a85a00;
+  color: light-dark(#a85a00, #ffb774);
+}
+.apparatus-accepted {
+  font-weight: bold;
+}
 .apparatus-w-value {
   font-weight: bold;
 }
-
-.apparatus-w-note {
-  font-style: italic;
-}
-
-.apparatus-a-value {
-  font-style: italic;
-}
-
-.apparatus-a-note {
-  font-style: italic;
-}
-
-.apparatus-sep {
-  margin-left: 0.75em;
-}
-
-.apparatus-tag {
-  font-style: italic;
-}
-
-.apparatus-subrange {
-  color: silver;
-}
-
-.apparatus-value {
-  color: #b8690f;
-}
-
-.apparatus-type {
-  font-style: italic;
-}
-
+.apparatus-a-value,
+.apparatus-w-note,
+.apparatus-a-note,
+.apparatus-tag,
+.apparatus-type,
 .apparatus-note {
   font-style: italic;
 }
-
-/* comment layer */
-
-.comment a {
-  text-decoration: none;
+.apparatus-loc,
+.apparatus-subrange {
+  color: var(--mat-sys-on-surface-variant, #5f6368);
 }
-.comment a:hover {
-  text-decoration: underline;
-}
-.comment-tag {
-  color: silver;
-  font-weight: bold;
-  padding: 6px;
-  border: 1px solid silver;
-  border-radius: 6px;
-}
-.comment-text {
-  margin: 8px;
-  column-count: 4;
-  column-width: 400px;
-}
-.comment-categories {
-    margin: 6px 0;
-}
-.comment-category {
-    background-color: #afd3ff;
-    border: 1px solid #afd3ff;
-    border-radius: 4px;
-    padding: 4px;
-}
-.comment-keywords {
-  line-height: 200%;
-}
-.comment-kw-x {
-  background-color: #34eb98;
-  color: white;
-  border-radius: 4px;
-  padding: 4px;
-  margin: 0 4px;
-}
-.comment-kw-l {
-  background-color: #bdb03e;
-  color: white;
-  border-radius: 4px;
-  padding: 4px;
-  margin: 0 4px;
-}
-.comment-kw-v {
-  color: #827609;
-}
-.comment-hdr {
-  color: royalblue;
-  border-bottom: 1px solid royalblue;
-  margin: 8px 0;
-  font-variant: small-caps;
-}
-.comment-references {
-  line-height: 200%;
-}
-.comment-ref-y {
-  background-color: #35c6ea;
-  color: white;
-  border-radius: 4px;
-  padding: 4px;
-  margin: 0 4px;
-}
-.comment-ref-t {
-  background-color: #34eb98;
-  color: white;
-  border-radius: 4px;
-  padding: 4px;
-  margin: 0 4px;
-}
-.comment-ref-c {
-}
-.comment-ref-n {
-  font-style: italic;
-}
-.comment-ids {
-  line-height: 200%;
-}
-.comment-id-t {
-  background-color: #34eb98;
-  color: white;
-  border-radius: 4px;
-  padding: 4px;
-  margin: 0 4px;
-}
-.comment-id-r {
-  font-weight: bold;
-  color: orange;
-}
-.comment-id-n {
-  font-style: italic;
-}
-.comment-id-s {
-  border: 1px solid orange;
-  border-radius: 4px;
-  padding: 4px;
-  margin: 0 4px;
-}
-.comment-assertion {
-  border: 1px solid orange;
-  border-radius: 6px;
-  padding: 6px;
-  margin: 4px;
-  background-color: #fefefe;
-}
-.comment-assertion-refs {
+.apparatus-sep {
+  margin-left: 0.75em;
 }

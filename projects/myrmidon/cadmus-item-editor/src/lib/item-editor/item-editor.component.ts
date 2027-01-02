@@ -531,18 +531,27 @@ export class ItemEditorComponent implements OnInit, ComponentCanDeactivate {
     );
   }
 
-  public previewPart(part: Part): void {
+  public previewPart(part: Part | LayerPartInfo): void {
     if (part.roleId?.startsWith('fr.')) {
       // layer parts redirect to base-text
       this._itemService
         .getBaseTextPart(part.itemId)
         .pipe(take(1))
-        .subscribe((p) => {
-          this._router.navigate(['preview', part.itemId, p.part.id, 'text'], {
-            queryParams: { lid: part.roleId },
-          });
+        .subscribe({
+          next: (p) => {
+            this._router.navigate(['preview', part.itemId, p.part.id, 'text'], {
+              queryParams: { lid: part.roleId },
+            });
+          },
+          error: (error) => {
+            console.error(error);
+            this._snackbar.open('Error loading the base text', 'OK');
+          },
         });
-    } else if (part.roleId === 'base-text') {
+    } else if (
+      part.roleId === 'base-text' &&
+      this.previewFKeys().includes(part.typeId)
+    ) {
       this._router.navigate(['preview', part.itemId, part.id, 'text']);
     } else {
       this._router.navigate(['preview', part.itemId, part.id]);

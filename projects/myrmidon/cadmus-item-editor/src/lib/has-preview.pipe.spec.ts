@@ -58,28 +58,31 @@ describe('HasPreviewPipe', () => {
       expect(pipe.transform(part, ['it.vedph.note'], [])).toBe(true);
     });
 
-    it('should match by "typeId|roleId" when a roleId is present', () => {
-      const part = makePart({
-        typeId: 'it.vedph.token-text-layer',
-        roleId: 'fr.it.vedph.comment',
-      });
-      expect(
-        pipe.transform(
-          part,
-          ['it.vedph.token-text-layer|fr.it.vedph.comment'],
-          []
-        )
-      ).toBe(true);
+    it('should match by type when a part has a role', () => {
+      const part = makePart({ typeId: 'it.vedph.note', roleId: 'private' });
+      expect(pipe.transform(part, ['it.vedph.note'], [])).toBe(true);
     });
 
-    it('should not match by typeId alone when a roleId is present', () => {
+    it('should match a layer by "typeId:roleId"', () => {
       const part = makePart({
         typeId: 'it.vedph.token-text-layer',
         roleId: 'fr.it.vedph.comment',
       });
-      expect(pipe.transform(part, ['it.vedph.token-text-layer'], [])).toBe(
-        false
-      );
+      const key = 'it.vedph.token-text-layer:fr.it.vedph.comment';
+      expect(pipe.transform(part, [key], [])).toBe(true);
+      expect(pipe.transform(part, [key + 's'], [])).toBe(false);
+      expect(pipe.transform(part, [part.typeId], [])).toBe(false);
+    });
+
+    it('should match a layer whose fragment has its own role', () => {
+      const part = makePart({
+        typeId: 'it.vedph.token-text-layer',
+        roleId: 'fr.it.vedph.comment:scholarly',
+      });
+      const key = 'it.vedph.token-text-layer:fr.it.vedph.comment';
+      expect(pipe.transform(part, [key], [])).toBe(true);
+      expect(pipe.transform(part, [key + ':scholarly'], [])).toBe(true);
+      expect(pipe.transform(part, [key + ':private'], [])).toBe(false);
     });
 
     it('should ignore the flatteners keys entirely', () => {

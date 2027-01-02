@@ -1,74 +1,188 @@
-@if (item()) {
-  <div>
-    <!-- progress -->
-    @if (busy()) {
-      <div>
-        <mat-progress-bar mode="indeterminate" />
-      </div>
-    }
-    <!-- toolbar -->
-    <div id="toolbar">
-      <dl>
-        <dt>item</dt>
-        <dd>{{ item()!.title }}</dd>
-        <dt>item ID</dt>
-        <dd>{{ item()!.id }}</dd>
-        <dt>part ID</dt>
-        <dd>{{ source()!.partId }}</dd>
-      </dl>
-      <div>
-        @if (layers().length) {
-          <mat-form-field>
-            <mat-label>layer</mat-label>
-            <mat-select
-              [formField]="form.selectedLayer"
-              [compareWith]="compareLayers"
-              (selectionChange)="onLayerChange()"
-            >
-              <mat-option [value]="{ id: 'all' }">all</mat-option>
-              @for (l of layers(); track l.id) {
-                <mat-option [value]="l">{{
-                  l.roleId | flatLookup: typeEntries() : "id" : "value"
-                }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        }
-        @if (form.selectedLayer().value(); as layer) {
-          <span style="margin-left: 6px">{{
-            layer.fragmentCount
-          }}</span>
-        }
-      </div>
+@if (source()?.partId) {
+  <header>
+    <div class="heading">
+      @if (item(); as item) {
+        <h2>{{ item.title }}</h2>
+      }
     </div>
-    <!-- preview -->
-    @if (segments().length) {
-      <div id="preview">
-        <cadmus-text-segments-view
-          [layers]="layers()"
-          [segments]="segments()"
-          (segmentClick)="onSegmentClick($event)"
-        />
-      </div>
-    }
-    <!-- fragments -->
-    @if (frHtml().length) {
-      <div id="fragments">
-        <mat-tab-group>
-          @for (html of frHtml(); track $index) {
-            <mat-tab
-              [label]="
-                $any(
-                  frLabels()[$index]
-                    | flatLookup: typeEntries() : 'id' : 'value'
-                )
-              "
-            >
-              <div [innerHtml]="html | safeHtml: 'html'"></div>
-            </mat-tab>
-          }
-        </mat-tab-group>
-      </div>
+    <button
+      type="button"
+      mat-icon-button
+      class="refresh"
+      matTooltip="Refresh the preview"
+      aria-label="Refresh the preview"
+      (click)="refresh()"
+      [disabled]="busy()"
+    >
+      <mat-icon>refresh</mat-icon>
+    </button>
+  </header>
+  <div class="progress">
+    @if (busy()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading preview" />
     }
   </div>
+
+  @if (failed()) {
+    <div class="message error" role="alert">
+      <mat-icon>error</mat-icon>
+      <span>The preview could not be loaded.</span>
+      <button type="button" mat-button (click)="refresh()" [disabled]="busy()">
+        Retry
+      </button>
+    </div>
+  } @else if (loaded()) {
+    <!-- layers -->
+    @if (layers().length) {
+      <div class="layers">
+        <mat-chip-listbox multiple aria-label="Visible layers">
+          @for (layer of layers(); track layer.id) {
+            <mat-chip-option
+              [value]="layer.id"
+              [selected]="visibleIds().has(layer.id)"
+              [disabled]="!layer.fragmentCount"
+              (selectionChange)="
+                $event.isUserInput && setLayerVisible(layer.id, $event.selected)
+              "
+            >
+              <span class="dot" [style.background-color]="layer.color"></span>
+              {{ layer.name }}
+              <span class="count">{{ layer.fragmentCount }}</span>
+            </mat-chip-option>
+          }
+        </mat-chip-listbox>
+        @if (layers().length > 1) {
+          <button type="button" mat-button (click)="setAllVisible(true)">
+            All
+          </button>
+          <button type="button" mat-button (click)="setAllVisible(false)">
+            None
+          </button>
+        }
+      </div>
+    }
+    @if (lostFragments().length) {
+      <div class="message warn" role="status">
+        <mat-icon>link_off</mat-icon>
+        <span>
+          {{
+            lostFragments().length === 1
+              ? "1 annotation is"
+              : lostFragments().length + " annotations are"
+          }}
+          not linked to the text, which was probably edited later.
+        </span>
+        <button
+          type="button"
+          mat-button
+          class="lost"
+          (click)="pickFragments(lostFragments())"
+        >
+          Show
+        </button>
+      </div>
+    }
+
+    <div class="body">
+      <!-- text -->
+      @if (lines().length) {
+        <div class="preview">
+          <cadmus-text-segments-view
+            [lines]="lines()"
+            [selectedIds]="highlightedIds()"
+            (spanPick)="onSpanPick($event)"
+          />
+        </div>
+      } @else {
+        <div class="message" role="status">
+          <mat-icon>info</mat-icon>
+          <span>There is no text to preview.</span>
+        </div>
+      }
+
+      <!-- fragments -->
+      @if (annotatedSpans().length || selectedIds().length) {
+        <aside aria-label="Annotations" [class.empty]="!selectedIds().length">
+          <div class="bar">
+            <span class="position">
+              @if (position() > -1) {
+                {{ position() + 1 }} /
+              }
+              {{ annotatedSpans().length }}
+            </span>
+            <button
+              type="button"
+              mat-icon-button
+              matTooltip="Previous annotation"
+              aria-label="Previous annotation"
+              [disabled]="!annotatedSpans().length || position() === 0"
+              (click)="move(-1)"
+            >
+              <mat-icon>navigate_before</mat-icon>
+            </button>
+            <button
+              type="button"
+              mat-icon-button
+              matTooltip="Next annotation"
+              aria-label="Next annotation"
+              [disabled]="
+                !annotatedSpans().length ||
+                position() === annotatedSpans().length - 1
+              "
+              (click)="move(1)"
+            >
+              <mat-icon>navigate_next</mat-icon>
+            </button>
+            @if (selectedIds().length) {
+              <button
+                type="button"
+                mat-icon-button
+                class="close"
+                matTooltip="Close"
+                aria-label="Close annotations"
+                (click)="clearSelection()"
+              >
+                <mat-icon>close</mat-icon>
+              </button>
+            }
+          </div>
+          <div class="progress">
+            @if (fragmentsBusy()) {
+              <mat-progress-bar
+                mode="indeterminate"
+                aria-label="Loading annotations"
+              />
+            }
+          </div>
+          @if (!selectedIds().length) {
+            <p class="hint">Pick a marked text to see its annotations.</p>
+          }
+          <div aria-live="polite">
+            @for (f of fragments(); track f.fragment.id) {
+              <section
+                [style.border-left-color]="f.layer.color"
+                (mouseenter)="pointedId.set(f.fragment.id)"
+                (mouseleave)="pointedId.set(undefined)"
+              >
+                <h3>{{ f.layer.name }}</h3>
+                @if (f.failed) {
+                  <div class="message error">
+                    <span>This annotation could not be loaded.</span>
+                    <button type="button" mat-button (click)="retryFragments()">
+                      Retry
+                    </button>
+                  </div>
+                } @else if (f.html) {
+                  <!-- sanitized by Angular -->
+                  <div [innerHTML]="f.html"></div>
+                } @else {
+                  <p class="hint">There is no preview for this annotation.</p>
+                }
+              </section>
+            }
+          </div>
+        </aside>
+      }
+    </div>
+  }
 }

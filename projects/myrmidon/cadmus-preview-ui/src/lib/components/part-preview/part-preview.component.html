@@ -1,31 +1,51 @@
-@if (item()) {
-  <div>
-    <!-- progress -->
+@if (source()?.partId) {
+  <header>
+    <div class="heading">
+      @if (typeName()) {
+        <h2>
+          {{ typeName() }}
+          @if (role()) {
+            <span class="role">{{ role() }}</span>
+          }
+        </h2>
+      }
+      @if (item(); as item) {
+        <div class="item">{{ item.title }}</div>
+      }
+    </div>
+    <button
+      type="button"
+      mat-icon-button
+      class="refresh"
+      matTooltip="Refresh the preview"
+      aria-label="Refresh the preview"
+      (click)="refresh()"
+      [disabled]="busy()"
+    >
+      <mat-icon>refresh</mat-icon>
+    </button>
+  </header>
+  <div class="progress">
     @if (busy()) {
-      <div>
-        <mat-progress-bar mode="indeterminate" />
-      </div>
+      <mat-progress-bar mode="indeterminate" aria-label="Loading preview" />
     }
-    <!-- toolbar -->
-    <div id="toolbar">
-      <dl>
-        <dt>item</dt>
-        <dd>{{ item()!.title }}</dd>
-        <dt>item ID</dt>
-        <dd>{{ item()!.id }}</dd>
-        <dt>part ID</dt>
-        <dd>{{ source()!.partId }}</dd>
-      </dl>
-      <button
-        type="button"
-        mat-flat-button
-        (click)="refresh()"
-        [disabled]="busy()"
-      >
-        <mat-icon>refresh</mat-icon> refresh
+  </div>
+
+  @if (failed()) {
+    <div class="message error" role="alert">
+      <mat-icon>error</mat-icon>
+      <span>The preview could not be loaded.</span>
+      <button type="button" mat-button (click)="refresh()" [disabled]="busy()">
+        Retry
       </button>
     </div>
-    <!-- preview -->
-    <div id="preview" [innerHtml]="html() | safeHtml: 'html'"></div>
-  </div>
+  } @else if (html()) {
+    <!-- sanitized by Angular -->
+    <div class="preview" [innerHTML]="html()"></div>
+  } @else if (html() === "") {
+    <div class="message" role="status">
+      <mat-icon>info</mat-icon>
+      <span>There is nothing to preview in this part.</span>
+    </div>
+  }
 }

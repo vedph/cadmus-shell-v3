@@ -1,434 +1,291 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { MatSelectHarness } from '@angular/material/select/testing';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { of, throwError, Subject } from 'rxjs';
-import { vi } from 'vitest';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 
 import {
+  ExportedSegment,
   ItemService,
   PreviewService,
-  ExportedSegment,
-  RenditionResult,
 } from '@myrmidon/cadmus-api';
-import { Item, LayerPartInfo } from '@myrmidon/cadmus-core';
 import { AppRepository } from '@myrmidon/cadmus-state';
 
-import {
-  TextPreviewComponent,
-  DecoratedLayerPartInfo,
-} from './text-preview.component';
-import { PartPreviewSource } from '../part-preview/part-preview.component';
+import { TextPreviewComponent } from './text-preview.component';
 
-function buildItem(overrides?: Partial<Item>): Item {
-  return {
-    id: 'item1',
-    title: 'Item 1',
-    description: '',
-    facetId: 'default',
-    groupId: '',
-    sortKey: 'item1',
-    flags: 0,
-    timeCreated: new Date(0),
-    creatorId: 'zeus',
-    timeModified: new Date(0),
-    userId: 'zeus',
-    ...overrides,
-  };
-}
+const T = 'it.vedph.token-text-layer';
 
-function buildLayer(overrides?: Partial<LayerPartInfo>): LayerPartInfo {
-  return {
-    id: 'layer1',
-    itemId: 'item1',
-    typeId: 'fr.it.vedph.comment',
-    roleId: 'fr.it.vedph.comment',
-    fragmentCount: 1,
-    isAbsent: false,
-    timeCreated: new Date(0),
-    creatorId: 'zeus',
-    timeModified: new Date(0),
-    userId: 'zeus',
-    ...overrides,
-  };
-}
+const info = (id: string, roleId: string, fragmentCount = 1) => ({
+  id,
+  itemId: 'i',
+  typeId: T,
+  roleId,
+  fragmentCount,
+  isAbsent: false,
+});
+const segment = (text: string, ...ids: string[]): ExportedSegment => ({
+  sourceId: 1,
+  text,
+  payloads: [{ start: 0, end: 0, fragmentIds: ids.map((id) => `${T}:${id}`) }],
+});
 
 describe('TextPreviewComponent', () => {
   let component: TextPreviewComponent;
   let fixture: ComponentFixture<TextPreviewComponent>;
-  let itemService: {
-    getItem: ReturnType<typeof vi.fn>;
-    getItemLayerInfo: ReturnType<typeof vi.fn>;
-  };
-  let previewService: {
-    getTextSegments: ReturnType<typeof vi.fn>;
-    renderFragment: ReturnType<typeof vi.fn>;
-  };
-  let appRepository: {
-    getPartColor: ReturnType<typeof vi.fn>;
-    getTypeThesaurus: ReturnType<typeof vi.fn>;
-  };
-  let snackbar: { open: ReturnType<typeof vi.fn> };
+  const getItem = vi.fn();
+  const getItemLayerInfo = vi.fn();
+  const getTextSegments = vi.fn();
+  const renderFragment = vi.fn();
+  let facets$: BehaviorSubject<any[]>;
 
-  beforeEach(async () => {
-    itemService = {
-      getItem: vi.fn().mockReturnValue(of(buildItem())),
-      getItemLayerInfo: vi.fn().mockReturnValue(of([buildLayer()])),
-    };
-    previewService = {
-      getTextSegments: vi.fn().mockReturnValue(of([] as ExportedSegment[])),
-      renderFragment: vi
-        .fn()
-        .mockReturnValue(of({ result: '<p>fr</p>' } as RenditionResult)),
-    };
-    // getTypeThesaurus is also required here because the template renders
-    // the real child <cadmus-text-segments-view>, whose own constructor
-    // calls AppRepository.getTypeThesaurus()
-    appRepository = {
-      getPartColor: vi.fn().mockReturnValue(undefined),
-      getTypeThesaurus: vi.fn().mockReturnValue(undefined),
-    };
-    snackbar = { open: vi.fn() };
+  const el = () => fixture.nativeElement as HTMLElement;
+  const settle = async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+  const setSource = async (partId = 'p', layerId?: string) => {
+    fixture.componentRef.setInput('source', { itemId: 'i', partId, layerId });
+    await settle();
+  };
+  const pick = async (index: number) => {
+    el().querySelector<HTMLElement>(`[data-span="${index}"]`)!.click();
+    await settle();
+  };
+  const cards = () =>
+    [...el().querySelectorAll('section')].map((s) =>
+      [...s.children].map((c) => c.textContent?.trim()).join(' '),
+    );
 
-    await TestBed.configureTestingModule({
+  beforeEach(() => {
+    getItem
+      .mockReset()
+      .mockReturnValue(of({ id: 'i', title: 'Title', facetId: 'f2' }));
+    getItemLayerInfo
+      .mockReset()
+      .mockReturnValue(
+        of([
+          info('la', 'fr.a', 2),
+          info('lb', 'fr.b'),
+          { ...info('', 'fr.c', 0), isAbsent: true },
+        ]),
+      );
+    getTextSegments
+      .mockReset()
+      .mockReturnValue(
+        of([
+          segment('one', 'fr.a@0'),
+          segment('two', 'fr.a@0', 'fr.b@0'),
+          segment('three', 'fr.a@1'),
+        ]),
+      );
+    renderFragment
+      .mockReset()
+      .mockImplementation((_i: string, l: string, n: number) =>
+        of({ result: `<i>${l}-${n}</i>` }),
+      );
+    facets$ = new BehaviorSubject<any[]>([]);
+    TestBed.configureTestingModule({
       imports: [TextPreviewComponent],
       providers: [
-        { provide: ItemService, useValue: itemService },
-        { provide: PreviewService, useValue: previewService },
-        { provide: AppRepository, useValue: appRepository },
-        { provide: MatSnackBar, useValue: snackbar },
+        { provide: ItemService, useValue: { getItem, getItemLayerInfo } },
+        {
+          provide: PreviewService,
+          useValue: { getTextSegments, renderFragment },
+        },
+        { provide: AppRepository, useValue: { facets$ } },
       ],
-    }).compileComponents();
-
+    });
     fixture = TestBed.createComponent(TextPreviewComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('should load nothing without a source', () => {
+    expect(getItemLayerInfo).not.toHaveBeenCalled();
+    expect(el().textContent?.trim()).toBe('');
   });
 
-  it('should not load anything when source is undefined', () => {
-    expect(itemService.getItem).not.toHaveBeenCalled();
-    expect(itemService.getItemLayerInfo).not.toHaveBeenCalled();
-    expect(component.item()).toBeUndefined();
-    expect(component.layers()).toEqual([]);
-    expect(component.segments()).toEqual([]);
+  it('should load the text with all its existing layers', async () => {
+    await setSource();
+    expect(getTextSegments).toHaveBeenCalledWith('p', ['la', 'lb']);
+    expect(el().querySelector('.line')?.textContent).toBe('onetwothree');
+    expect(component.layers().map((l) => l.id)).toEqual(['la', 'lb']);
+    expect(component.visibleIds().size).toBe(2);
   });
 
-  it('should not call any service when source has no partId', () => {
-    fixture.componentRef.setInput('source', {
-      itemId: 'item1',
-      partId: '',
-    } as PartPreviewSource);
+  it('should get names and colors also when received later', async () => {
+    await setSource();
+    expect(component.layers()[0].name).toBe('fr.a');
+    const def = (colorKey: string) => ({
+      partDefinitions: [{ typeId: T, roleId: 'fr.a', colorKey }],
+    });
+    facets$.next([
+      { id: 'f1', ...def('111111') },
+      { id: 'f2', ...def('222222') },
+    ]);
+    fixture.componentRef.setInput('typeEntries', [
+      { id: 'fr.a', value: 'zeta' },
+    ]);
+    await settle();
+    const layer = component.layers().find((l) => l.id === 'la');
+    expect(layer?.name).toBe('zeta');
+    expect(layer?.color).toBe('#222222');
+  });
+
+  it('should not use an invalid color', async () => {
+    facets$.next([
+      {
+        id: 'f2',
+        partDefinitions: [
+          { typeId: T, roleId: 'fr.a', colorKey: 'red) url(x' },
+        ],
+      },
+    ]);
+    await setSource();
+    expect(component.layers()[0].color).toMatch(/^#[0-9a-f]{6}$/);
+  });
+
+  it('should show only the requested layer', async () => {
+    await setSource('p', 'fr.b');
+    expect([...component.visibleIds()]).toEqual(['lb']);
+    expect(component.annotatedSpans().map((s) => s.text)).toEqual(['two']);
+  });
+
+  it('should show all the layers when the requested one is missing', async () => {
+    await setSource('p', 'fr.x');
+    expect(component.visibleIds().size).toBe(2);
+  });
+
+  it('should filter layers without the server', async () => {
+    await setSource();
+    component.setLayerVisible('la', false);
+    await settle();
+    expect(component.annotatedSpans().map((s) => s.text)).toEqual(['two']);
+    component.setAllVisible(false);
+    expect(component.annotatedSpans()).toEqual([]);
+    component.setAllVisible(true);
+    expect(component.annotatedSpans().length).toBe(3);
+    expect(getTextSegments).toHaveBeenCalledTimes(1);
+  });
+
+  it('should toggle a layer from its chip', async () => {
+    await setSource();
+    el()
+      .querySelector<HTMLElement>('mat-chip-option button')!
+      .click();
+    await settle();
+    expect([...component.visibleIds()]).toEqual(['lb']);
+  });
+
+  it('should show the fragments of the picked text, once loaded', async () => {
+    await setSource();
+    await pick(1);
+    expect(cards()).toEqual(['fr.a la-0', 'fr.b lb-0']);
+    await pick(0);
+    expect(cards()).toEqual(['fr.a la-0']);
+    // cached
+    expect(renderFragment).toHaveBeenCalledTimes(2);
+  });
+
+  it('should hide the fragments of hidden layers', async () => {
+    await setSource();
+    await pick(1);
+    component.setLayerVisible('la', false);
+    await settle();
+    expect(cards()).toEqual(['fr.b lb-0']);
+  });
+
+  it('should show the other fragments when one fails, and retry', async () => {
+    renderFragment.mockImplementation((_i: string, l: string) =>
+      l === 'la'
+        ? throwError(() => new Error('down'))
+        : of({ result: 'B' }),
+    );
+    await setSource();
+    await pick(1);
+    expect(cards()[0]).toContain('could not be loaded');
+    expect(cards()[1]).toBe('fr.b B');
+
+    renderFragment.mockReturnValue(of({ result: 'A' }));
+    component.retryFragments();
+    await settle();
+    expect(cards()).toEqual(['fr.a A', 'fr.b B']);
+  });
+
+  it('should show only the last picked text', async () => {
+    const first = new Subject<{ result: string }>();
+    renderFragment.mockReturnValueOnce(first);
+    await setSource();
+    el().querySelector<HTMLElement>('[data-span="0"]')!.click();
     fixture.detectChanges();
-
-    expect(itemService.getItem).not.toHaveBeenCalled();
-    expect(component.item()).toBeUndefined();
+    await pick(2);
+    expect(first.observed).toBe(false);
+    expect(cards()).toEqual(['fr.a la-1']);
   });
 
-  describe('loading an item and its layers', () => {
-    it('should load the item and layers, then default-select "all" and load its segments', () => {
-      const layer = buildLayer();
-      itemService.getItemLayerInfo.mockReturnValue(of([layer]));
-      previewService.getTextSegments.mockReturnValue(
-        of([{ sourceId: 0, text: 'a b' }] as ExportedSegment[]),
-      );
-
-      fixture.componentRef.setInput('source', {
-        itemId: 'item1',
-        partId: 'part1',
-      } as PartPreviewSource);
-      fixture.detectChanges();
-
-      expect(itemService.getItem).toHaveBeenCalledWith('item1', false);
-      expect(itemService.getItemLayerInfo).toHaveBeenCalledWith(
-        'item1',
-        false,
-      );
-      expect(component.item()?.id).toBe('item1');
-      expect(component.layers()).toEqual([layer]);
-      expect(component.form.selectedLayer().value()?.id).toBe('all');
-      // "all" resolves to every loaded layer's id
-      expect(previewService.getTextSegments).toHaveBeenCalledWith('part1', [
-        'layer1',
-      ]);
-      expect(component.busy()).toBe(false);
-    });
-
-    it('should replace spaces in segment text with a middle dot', () => {
-      previewService.getTextSegments.mockReturnValue(
-        of([{ sourceId: 0, text: 'a b c' }] as ExportedSegment[]),
-      );
-      fixture.componentRef.setInput('source', {
-        itemId: 'item1',
-        partId: 'part1',
-      } as PartPreviewSource);
-      fixture.detectChanges();
-
-      expect(component.segments()[0].text).toBe('a\xB7b\xB7c');
-    });
-
-    it('should select and load only the requested layer when source.layerId is given', () => {
-      const layerA = buildLayer({
-        id: 'layerA',
-        typeId: 'fr.a',
-        roleId: 'role-a',
-      });
-      const layerB = buildLayer({
-        id: 'layerB',
-        typeId: 'fr.b',
-        roleId: 'role-b',
-      });
-      itemService.getItemLayerInfo.mockReturnValue(of([layerA, layerB]));
-
-      fixture.componentRef.setInput('source', {
-        itemId: 'item1',
-        partId: 'part1',
-        layerId: 'role-b',
-      } as PartPreviewSource);
-      fixture.detectChanges();
-
-      expect(component.form.selectedLayer().value()?.id).toBe('layerB');
-      expect(previewService.getTextSegments).toHaveBeenCalledWith('part1', [
-        'layerB',
-      ]);
-    });
-
-    it('should assign colors to layers using AppRepository.getPartColor', () => {
-      appRepository.getPartColor.mockImplementation((typeId: string) =>
-        typeId === 'fr.it.vedph.comment' ? 'ff0000' : undefined,
-      );
-      fixture.componentRef.setInput('source', {
-        itemId: 'item1',
-        partId: 'part1',
-      } as PartPreviewSource);
-      fixture.detectChanges();
-
-      expect(component.layers()[0].color).toBe('#ff0000');
-    });
-
-    it('should leave color unset when AppRepository.getPartColor returns nothing', () => {
-      fixture.componentRef.setInput('source', {
-        itemId: 'item1',
-        partId: 'part1',
-      } as PartPreviewSource);
-      fixture.detectChanges();
-
-      expect(component.layers()[0].color).toBeUndefined();
-    });
-
-    it('should set busy while the item/layers request is pending', () => {
-      const itemSubject = new Subject<Item | null>();
-      itemService.getItem.mockReturnValue(itemSubject.asObservable());
-
-      fixture.componentRef.setInput('source', {
-        itemId: 'item1',
-        partId: 'part1',
-      } as PartPreviewSource);
-      fixture.detectChanges();
-
-      // getItemLayerInfo resolves synchronously, but forkJoin still waits
-      // for the pending item request before emitting
-      expect(component.busy()).toBe(true);
-      expect(component.item()).toBeUndefined();
-
-      itemSubject.next(buildItem());
-      itemSubject.complete();
-      fixture.detectChanges();
-
-      expect(component.busy()).toBe(false);
-      expect(component.item()?.id).toBe('item1');
-    });
-
-    it('should clear item/layers/segments when source becomes undefined again', () => {
-      fixture.componentRef.setInput('source', {
-        itemId: 'item1',
-        partId: 'part1',
-      } as PartPreviewSource);
-      fixture.detectChanges();
-      expect(component.item()).toBeDefined();
-
-      fixture.componentRef.setInput('source', undefined);
-      fixture.detectChanges();
-
-      expect(component.item()).toBeUndefined();
-      expect(component.layers()).toEqual([]);
-      expect(component.segments()).toEqual([]);
-    });
-
-    it('should show a snackbar and reset busy when loading item/layers fails', () => {
-      itemService.getItem.mockReturnValue(throwError(() => new Error('x')));
-      fixture.componentRef.setInput('source', {
-        itemId: 'item1',
-        partId: 'part1',
-      } as PartPreviewSource);
-      fixture.detectChanges();
-
-      expect(component.busy()).toBe(false);
-      expect(snackbar.open).toHaveBeenCalledWith(
-        'Error previewing text part part1',
-      );
-    });
+  it('should move among annotations', async () => {
+    await setSource();
+    expect(component.position()).toBe(-1);
+    component.move(1);
+    await settle();
+    component.move(1);
+    await settle();
+    expect(component.position()).toBe(1);
+    expect(cards().length).toBe(2);
+    component.clearSelection();
+    await settle();
+    expect(cards()).toEqual([]);
   });
 
-  describe('changing the selected layer', () => {
-    it('should reload segments for just that layer', () => {
-      const layerA = buildLayer({ id: 'layerA', roleId: 'role-a' });
-      const layerB = buildLayer({ id: 'layerB', roleId: 'role-b' });
-      itemService.getItemLayerInfo.mockReturnValue(of([layerA, layerB]));
-
-      fixture.componentRef.setInput('source', {
-        itemId: 'item1',
-        partId: 'part1',
-      } as PartPreviewSource);
-      fixture.detectChanges();
-      previewService.getTextSegments.mockClear();
-
-      component.form
-        .selectedLayer()
-        .value.set(layerB as DecoratedLayerPartInfo);
-      component.onLayerChange();
-      fixture.detectChanges();
-
-      expect(previewService.getTextSegments).toHaveBeenCalledWith('part1', [
-        'layerB',
-      ]);
-    });
-
-    it('should reload segments when the user picks a layer in the select', async () => {
-      const layerA = buildLayer({ id: 'layerA', roleId: 'role-a' });
-      const layerB = buildLayer({ id: 'layerB', roleId: 'role-b' });
-      itemService.getItemLayerInfo.mockReturnValue(of([layerA, layerB]));
-      fixture.componentRef.setInput('source', {
-        itemId: 'item1',
-        partId: 'part1',
-      } as PartPreviewSource);
-      fixture.detectChanges();
-      previewService.getTextSegments.mockClear();
-
-      const loader = TestbedHarnessEnvironment.loader(fixture);
-      const select = await loader.getHarness(MatSelectHarness);
-      await select.open();
-      const options = await select.getOptions();
-      // all, layerA, layerB
-      expect(options.length).toBe(3);
-      await options[2].click();
-
-      expect(component.form.selectedLayer().value()?.id).toBe('layerB');
-      expect(previewService.getTextSegments).toHaveBeenCalledTimes(1);
-      expect(previewService.getTextSegments).toHaveBeenCalledWith('part1', [
-        'layerB',
-      ]);
-    });
-
-    it('should not load segments before a source is set', () => {
-      expect(previewService.getTextSegments).not.toHaveBeenCalled();
-    });
-
-    it('should show a snackbar and reset busy when loading segments fails', () => {
-      previewService.getTextSegments.mockReturnValue(
-        throwError(() => new Error('x')),
-      );
-      fixture.componentRef.setInput('source', {
-        itemId: 'item1',
-        partId: 'part1',
-      } as PartPreviewSource);
-      fixture.detectChanges();
-
-      expect(component.busy()).toBe(false);
-      expect(snackbar.open).toHaveBeenCalledWith(
-        'Error previewing text part part1',
-      );
-    });
+  it('should reload, keeping the visible layers', async () => {
+    await setSource();
+    component.setLayerVisible('la', false);
+    await settle();
+    await pick(1);
+    getItemLayerInfo.mockReturnValue(
+      of([info('la', 'fr.a', 2), info('lb', 'fr.b'), info('ld', 'fr.d', 0)]),
+    );
+    renderFragment.mockReturnValue(of({ result: 'new' }));
+    component.refresh();
+    await settle();
+    await settle();
+    expect([...component.visibleIds()]).toEqual(['lb', 'ld']);
+    expect(cards()).toEqual(['fr.b new']);
   });
 
-  describe('onSegmentClick / showFragments', () => {
-    beforeEach(() => {
-      fixture.componentRef.setInput('source', {
-        itemId: 'item1',
-        partId: 'part1',
-      } as PartPreviewSource);
-      fixture.detectChanges();
-    });
-
-    it('should render the linked fragment and populate frHtml/frLabels', () => {
-      const segment: ExportedSegment = {
-        sourceId: 0,
-        text: 'x',
-        payloads: [
-          {
-            start: 0,
-            end: 1,
-            fragmentIds: ['fr.it.vedph.comment:fr.it.vedph.comment@2'],
-          },
-        ],
-      };
-
-      component.onSegmentClick(segment);
-      fixture.detectChanges();
-
-      expect(previewService.renderFragment).toHaveBeenCalledWith(
-        'item1',
-        'layer1',
-        2,
-      );
-      expect(component.frHtml()).toEqual(['<p>fr</p>']);
-      expect(component.frLabels()).toEqual(['fr.it.vedph.comment']);
-    });
-
-    it('should do nothing when the segment has no linked fragments', () => {
-      previewService.renderFragment.mockClear();
-      component.onSegmentClick({ sourceId: 0, text: 'x' });
-      expect(previewService.renderFragment).not.toHaveBeenCalled();
-    });
-
-    it('should do nothing when the segment has an empty payloads array', () => {
-      previewService.renderFragment.mockClear();
-      component.onSegmentClick({ sourceId: 0, text: 'x', payloads: [] });
-      expect(previewService.renderFragment).not.toHaveBeenCalled();
-    });
-
-    it('should show a snackbar and reset busy when rendering the fragment fails', () => {
-      previewService.renderFragment.mockReturnValue(
-        throwError(() => new Error('x')),
-      );
-      const segment: ExportedSegment = {
-        sourceId: 0,
-        text: 'x',
-        payloads: [
-          {
-            start: 0,
-            end: 1,
-            fragmentIds: ['fr.it.vedph.comment:fr.it.vedph.comment@2'],
-          },
-        ],
-      };
-
-      component.onSegmentClick(segment);
-      fixture.detectChanges();
-
-      expect(component.busy()).toBe(false);
-      expect(snackbar.open).toHaveBeenCalledWith(
-        'Error previewing text part part1',
-      );
-    });
+  it('should reset the choices for another text', async () => {
+    await setSource();
+    component.setLayerVisible('la', false);
+    await settle();
+    await pick(1);
+    getItem.mockReturnValue(of({ id: 'j', title: 'J', facetId: '' }));
+    fixture.componentRef.setInput('source', { itemId: 'j', partId: 'q' });
+    await settle();
+    expect(component.visibleIds().size).toBe(2);
+    expect(component.selectedIds()).toEqual([]);
   });
 
-  describe('"all" layer option', () => {
-    it('is shown as selected when all the layers are selected', async () => {
-      itemService.getItemLayerInfo.mockReturnValue(of([buildLayer()]));
-      fixture.componentRef.setInput('source', {
-        itemId: 'item1',
-        partId: 'part1',
-      } as PartPreviewSource);
-      fixture.detectChanges();
-      expect(component.form.selectedLayer().value()?.id).toBe('all');
+  it('should show an error and allow to retry', async () => {
+    getTextSegments.mockReturnValue(throwError(() => new Error('down')));
+    await setSource();
+    expect(el().querySelector('.error')).toBeTruthy();
+    getTextSegments.mockReturnValue(of([segment('x')]));
+    el().querySelector<HTMLButtonElement>('.error button')!.click();
+    await settle();
+    expect(el().querySelector('.line')?.textContent).toBe('x');
+  });
 
-      const loader = TestbedHarnessEnvironment.loader(fixture);
-      const select = await loader.getHarness(MatSelectHarness);
-      expect(await select.getValueText()).toBe('all');
-    });
+  it('should tell when there is no text', async () => {
+    getTextSegments.mockReturnValue(of([]));
+    getItemLayerInfo.mockReturnValue(of([]));
+    await setSource();
+    expect(el().textContent).toContain('There is no text to preview');
+  });
+
+  it('should show the annotations not linked to the text', async () => {
+    getTextSegments.mockReturnValue(of([segment('one', 'fr.a@0')]));
+    await setSource();
+    expect(component.lostFragments().length).toBe(2);
+    el().querySelector<HTMLButtonElement>('.lost')!.click();
+    await settle();
+    expect(cards()).toEqual(['fr.a la-1', 'fr.b lb-0']);
   });
 });

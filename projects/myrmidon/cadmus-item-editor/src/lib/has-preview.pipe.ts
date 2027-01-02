@@ -10,6 +10,11 @@ import { Part } from '@myrmidon/cadmus-core';
  * Ideally, a text part should have a flattener, while any other part
  * should have a renderer. When there is no flattener, we fallback
  * to the renderer if any.
+ *
+ * A layer part is checked against the key of its fragments, equal to its type
+ * ID and role ID separated by a colon. When the role ID also has its own role
+ * (e.g. `fr.it.vedph.comment:scholarly`), this can be omitted in the key.
+ * For any other part, the role is not relevant.
  */
 @Pipe({ name: 'hasPreview' })
 export class HasPreviewPipe implements PipeTransform {
@@ -23,22 +28,21 @@ export class HasPreviewPipe implements PipeTransform {
    * @returns True if preview available; else false.
    */
   transform(
-    value: Part | undefined | null,
+    value: Pick<Part, 'typeId' | 'roleId'> | undefined | null,
     rKeys: string[] | undefined | null,
     fKeys: string[] | undefined | null
   ): boolean {
     if (!value) {
       return false;
     }
-    // the preview key is equal to the typeId, optionally followed by
-    // | and the roleId when present (except when it's "base-text")
-    if (value.roleId === 'base-text') {
-      return fKeys?.find((k) => k === value.typeId) ||
-        rKeys?.find((k) => k === value.typeId)
-        ? true
-        : false;
+    if (value.roleId?.startsWith('fr.')) {
+      const key = `${value.typeId}:${value.roleId}`;
+      const frKey = `${value.typeId}:${value.roleId.split(':')[0]}`;
+      return !!rKeys?.some((k) => k === key || k === frKey);
     }
-    const key = value.roleId ? `${value.typeId}|${value.roleId}` : value.typeId;
-    return rKeys?.find((k) => k === key) ? true : false;
+    return (
+      !!rKeys?.includes(value.typeId) ||
+      (value.roleId === 'base-text' && !!fKeys?.includes(value.typeId))
+    );
   }
 }

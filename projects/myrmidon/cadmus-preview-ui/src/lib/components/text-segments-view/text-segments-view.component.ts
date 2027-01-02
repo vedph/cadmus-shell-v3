@@ -2,176 +2,195 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
+  inject,
   input,
   output,
+  signal,
 } from '@angular/core';
 
-import { ColorToContrastPipe } from '@myrmidon/ngx-tools';
-
-import { AppRepository } from '@myrmidon/cadmus-state';
-import { ExportedSegment } from '@myrmidon/cadmus-api';
-
-import { DecoratedLayerPartInfo } from '../text-preview/text-preview.component';
-import {
-  MiniBarChartComponent,
-  MiniBarChartItem,
-  MiniBarChartOptions,
-} from '../mini-bar-chart/mini-bar-chart.component';
-
-interface DecoratedSegment extends ExportedSegment {
-  chartItems?: MiniBarChartItem[];
-  _uniqueId?: number;
-}
-
-// the feature name for end of line at segment end
-const F_EOL_TAIL = 'eol-tail';
+import { PreviewSpan } from '../../utils/text-preview';
 
 /**
- * A component to display a list of text segments, possibly grouped in rows.
+ * The maximum count of layer marks displayed below a span.
+ */
+const MAX_MARKS = 5;
+
+interface DecoratedSpan extends PreviewSpan {
+  /** The CSS background with a mark for each layer, and a light tint. */
+  background: string;
+  label: string;
+}
+
+/**
+ * A text with its annotations. The text is displayed as normal text, so it
+ * can be selected, copied, or searched with the browser. The spans having
+ * any annotations have a colored line for each of their layers, and can be
+ * picked with the mouse or the keyboard (arrows, Home, End, and Enter).
+ *
+ * - ▶️ input:
+ *   - `lines`: the lines of spans to display: see `buildPreviewLines`.
+ *   - `selectedIds`: the IDs of the fragments to highlight.
+ * - 🔥 output:
+ *   - `spanPick`: emitted when a span with annotations is picked.
  */
 @Component({
   selector: 'cadmus-text-segments-view',
-  imports: [
-    ColorToContrastPipe,
-    MiniBarChartComponent,
-  ],
   templateUrl: './text-segments-view.component.html',
   styleUrl: './text-segments-view.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TextSegmentsViewComponent {
-  private readonly _typeMap: Map<string, string>;
-
-  public readonly chartOptions: MiniBarChartOptions = {
-    zoomAndPan: true,
-  };
+  private readonly _host: ElementRef<HTMLElement> = inject(ElementRef);
 
   /**
-   * The selected layers.
+   * The lines of spans to display.
    */
-  public readonly layers = input<DecoratedLayerPartInfo[]>();
+  public readonly lines = input<PreviewSpan[][]>([]);
 
   /**
-   * The segments to display.
+   * The IDs of the fragments to highlight.
    */
-  public readonly segments = input<ExportedSegment[]>([]);
+  public readonly selectedIds = input<readonly string[]>([]);
 
   /**
-   * The rows of segments, calculated from segments.
+   * Emitted when a span with annotations is picked.
    */
-  public readonly rows = computed<DecoratedSegment[][]>(() => {
-    return this.buildRows(this.segments());
+  public readonly spanPick = output<PreviewSpan>();
+
+  public readonly decoratedLines = computed<DecoratedSpan[][]>(() =>
+    this.lines().map((line) =>
+      line.map((span) => ({
+        ...span,
+        background: this.getBackground(span),
+        label: span.layers.map((l) => l.name).join(', '),
+      })),
+    ),
+  );
+
+  /**
+   * The space required by the marks below the text.
+   */
+  public readonly markHeight = computed(
+    () =>
+      4 *
+      Math.min(
+        MAX_MARKS,
+        Math.max(0, ...this.lines().flatMap((l) => l.map((s) => s.layers.length))),
+      ),
+  );
+
+  public readonly selectedSet = computed(() => new Set(this.selectedIds()));
+
+  private readonly _annotated = computed(() =>
+    this.lines().flatMap((l) => l.filter((s) => s.fragments.length)),
+  );
+
+  // the index of the last focused span
+  private readonly _focusedIndex = signal<number>(-1);
+
+  /**
+   * The index of the only span reachable with TAB.
+   */
+  public readonly tabIndex = computed(() => {
+    const spans = this._annotated();
+    const focused = this._focusedIndex();
+    return spans.some((s) => s.index === focused)
+      ? focused
+      : (spans[0]?.index ?? -1);
   });
 
-  /**
-   * Emitted when a segment is clicked.
-   */
-  public readonly segmentClick = output<ExportedSegment>();
-
-  /**
-   * Emitted when a chart item is clicked, picking the
-   * corresponding fragment.
-   */
-  public readonly fragmentPick = output<string>();
-
-  constructor(appRepository: AppRepository) {
-    this._typeMap = new Map<string, string>();
-    const thes = appRepository.getTypeThesaurus();
-    if (thes?.entries?.length) {
-      thes.entries.forEach((e) => {
-        this._typeMap.set(e.id, e.value);
-      });
+  private getBackground(span: PreviewSpan): string {
+    if (!span.layers.length) {
+      return '';
     }
+    const layers = span.layers.slice(0, MAX_MARKS);
+    return [
+      ...layers.map(
+        (l, i) =>
+          `linear-gradient(${l.color}, ${l.color}) 0 calc(100% - ${i * 4}px) / 100% 3px no-repeat`,
+      ),
+      `color-mix(in srgb, ${layers[0].color} 14%, transparent)`,
+    ].join(', ');
   }
 
-  private addChartItems(segment: DecoratedSegment): void {
-    const range = segment.payloads?.[0];
-    if (!range?.fragmentIds?.length || !this.layers()) {
+  public isSelected(span: PreviewSpan): boolean {
+    const set = this.selectedSet();
+    return set.size > 0 && span.fragments.some((f) => set.has(f.id));
+  }
+
+  public onSpanClick(span: PreviewSpan): void {
+    // ignore the click ending a selection of text
+    if (window.getSelection()?.toString()) {
       return;
     }
-    let chartItems: MiniBarChartItem[] = [];
-
-    for (let i = 0; i < range.fragmentIds.length; i++) {
-      const id = range.fragmentIds[i];
-      const m = /^([^:]+):([^@]+)/.exec(id);
-      if (!m) {
-        continue;
-      }
-      const layer = this.layers()!.find(
-        (l) => l.typeId === m![1] && l.roleId === m![2],
-      );
-      if (!layer) {
-        continue;
-      }
-      chartItems.push({
-        id: id,
-        label: this._typeMap.get(layer.roleId!) || layer.roleId!,
-        color: layer.color || 'transparent',
-        value: 1,
-      });
-    }
-    if (chartItems.length) {
-      // assign a new array reference
-      segment.chartItems = chartItems;
-    }
+    this.pick(span);
   }
 
-  private buildRows(segments: ExportedSegment[]): DecoratedSegment[][] {
-    const rows: DecoratedSegment[][] = [];
-    let row: DecoratedSegment[] = [];
-
-    for (let i = 0; i < segments.length; i++) {
-      const segment = segments[i];
-      // create a new object to avoid mutation
-      const decorated: DecoratedSegment = { ...segment, _uniqueId: i };
-      this.addChartItems(decorated);
-      row.push(decorated);
-      if (segment.features?.some((f) => f.name === F_EOL_TAIL)) {
-        rows.push(row);
-        row = [];
-      }
-    }
-    if (row.length) {
-      rows.push(row);
-    }
-    return rows;
+  private pick(span: PreviewSpan): void {
+    this._focusedIndex.set(span.index);
+    this.spanPick.emit(span);
   }
 
   /**
-   * Get the segment color by matching any of its fragment IDs with
-   * the IDs of the layers.
-   * @param segment The segment.
-   * @returns The color for the segment.
+   * Pick the annotated span before or after the specified one.
+   *
+   * @param delta -1 or 1.
+   * @param index The index of the current span, or undefined to start from
+   * the first or last one.
    */
-  public getSegmentColor(segment: ExportedSegment): string {
-    const layers = this.layers();
-    const defaultColor = 'transparent';
-
-    const range = segment.payloads?.[0];
-    if (!layers || !range?.fragmentIds?.length) {
-      return defaultColor;
+  public move(delta: -1 | 1, index?: number): void {
+    const spans = this._annotated();
+    const i = spans.findIndex((s) => s.index === index);
+    const target =
+      i === -1 ? spans.at(delta === 1 ? 0 : -1) : spans[i + delta];
+    if (target) {
+      this.focusSpan(target);
+      this.pick(target);
     }
-
-    for (let i = 0; i < range.fragmentIds.length; i++) {
-      // each fragment ID has form typeId:roleId@frIndex
-      const m = /^([^:]+):([^@]+)/.exec(range.fragmentIds[i]);
-      if (!m) {
-        continue;
-      }
-      const layer = layers.find((l) => l.typeId === m[1] && l.roleId === m[2]);
-      if (layer) {
-        return layer.color || defaultColor;
-      }
-    }
-
-    return defaultColor;
   }
 
-  public onSegmentClick(segment: ExportedSegment): void {
-    this.segmentClick.emit(segment);
+  private focusSpan(span?: PreviewSpan): void {
+    if (!span) {
+      return;
+    }
+    this._focusedIndex.set(span.index);
+    const element = this._host.nativeElement.querySelector<HTMLElement>(
+      `[data-span="${span.index}"]`,
+    );
+    element?.focus({ preventScroll: true });
+    element?.scrollIntoView?.({ block: 'nearest' });
   }
 
-  public onChartItemClicked(item: MiniBarChartItem): void {
-    this.fragmentPick.emit(item.id!);
+  public onKeydown(event: KeyboardEvent, span: PreviewSpan): void {
+    // leave shortcuts to the browser
+    if (event.ctrlKey || event.altKey || event.metaKey) {
+      return;
+    }
+    const spans = this._annotated();
+    const i = spans.findIndex((s) => s.index === span.index);
+    switch (event.key) {
+      case 'Enter':
+      case ' ':
+        this.pick(span);
+        break;
+      case 'ArrowRight':
+      case 'ArrowDown':
+        this.focusSpan(spans[i + 1]);
+        break;
+      case 'ArrowLeft':
+      case 'ArrowUp':
+        this.focusSpan(spans[i - 1]);
+        break;
+      case 'Home':
+        this.focusSpan(spans[0]);
+        break;
+      case 'End':
+        this.focusSpan(spans.at(-1));
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
   }
 }

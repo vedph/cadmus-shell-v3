@@ -1,20 +1,23 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  effect,
+  computed,
+  inject,
   input,
-  signal,
 } from '@angular/core';
-import { forkJoin } from 'rxjs';
-import { take } from 'rxjs/operators';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { MatProgressBar } from '@angular/material/progress-bar';
+import { MatTooltip } from '@angular/material/tooltip';
 
 import { ItemService, PreviewService } from '@myrmidon/cadmus-api';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { Item } from '@myrmidon/cadmus-core';
-import { MatProgressBar } from '@angular/material/progress-bar';
-import { MatButton } from '@angular/material/button';
-import { MatIcon } from '@angular/material/icon';
-import { SafeHtmlPipe } from '@myrmidon/ngx-tools';
+import { ThesaurusEntry } from '@myrmidon/cadmus-core';
+
+import { getTypeName } from '../../utils/text-preview';
 
 /**
  * Source IDs for a part preview.
@@ -27,78 +30,90 @@ export interface PartPreviewSource {
 }
 
 /**
- * Generic part preview.
+ * Generic part preview. This displays the HTML code got from the server for
+ * a part. HTML is sanitized by Angular, because it includes data entered by
+ * users: so scripts, event handlers, and `style` and `id` attributes are
+ * removed. Previews must use CSS classes for their styles.
+ *
+ * - ▶️ input:
+ *   - `source`: the IDs of the part to preview.
+ *   - `typeEntries`: the entries of the model types thesaurus, used to
+ *   display the name of the part's type.
  */
 @Component({
   selector: 'cadmus-part-preview',
   templateUrl: './part-preview.component.html',
   styleUrls: ['./part-preview.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatProgressBar, MatButton, MatIcon, SafeHtmlPipe],
+  imports: [MatButton, MatIcon, MatIconButton, MatProgressBar, MatTooltip],
 })
 export class PartPreviewComponent {
+  private readonly _previewService = inject(PreviewService);
+  private readonly _itemService = inject(ItemService);
+
   /**
    * The source of the part to be previewed.
    */
   public readonly source = input<PartPreviewSource>();
 
-  public readonly busy = signal<boolean>(false);
-  public readonly item = signal<Item | undefined>(undefined);
-  public readonly html = signal<string | undefined>(undefined);
+  /**
+   * The model types thesaurus entries.
+   */
+  public readonly typeEntries = input<ThesaurusEntry[]>();
 
-  private _isRefreshing = false;
-
-  constructor(
-    private _previewService: PreviewService,
-    private _itemService: ItemService,
-    private _snackbar: MatSnackBar,
-  ) {
-    effect(() => {
+  // a request still pending is canceled when the source changes
+  private readonly _data = rxResource({
+    params: () => {
       const source = this.source();
-      console.log('Effect triggered with source:', source);
+      return source?.itemId && source.partId ? source : undefined;
+    },
+    stream: ({ params }) =>
+      forkJoin({
+        // the item and part are used only for the heading
+        item: this._itemService
+          .getItem(params.itemId, false)
+          .pipe(catchError(() => of(null))),
+        part: this._itemService
+          .getPart(params.partId)
+          .pipe(catchError(() => of(null))),
+        preview: this._previewService.renderPart(params.itemId, params.partId),
+      }),
+  });
 
-      // Prevent infinite loops
-      if (this._isRefreshing) {
-        return;
-      }
+  private readonly _value = computed(() =>
+    this._data.hasValue() ? this._data.value() : undefined,
+  );
 
-      this.refresh(source);
-    });
-  }
+  public readonly busy = this._data.isLoading;
+  public readonly failed = computed(() => !!this._data.error());
+  public readonly item = computed(() => this._value()?.item || undefined);
 
-  public refresh(source?: PartPreviewSource): void {
-    // prevent re-entry
-    if (this._isRefreshing) {
-      return;
-    }
+  /**
+   * The HTML code of the preview; undefined when not loaded, empty when there
+   * is nothing to preview.
+   */
+  public readonly html = computed(() => {
+    const value = this._value();
+    return value ? value.preview?.result?.trim() || '' : undefined;
+  });
 
-    if (!source?.partId) {
-      this.item.set(undefined);
-      this.html.set(undefined);
-      return;
-    }
+  /**
+   * The name of the part's type.
+   */
+  public readonly typeName = computed(() => {
+    const part = this._value()?.part;
+    return part ? getTypeName(part.typeId, this.typeEntries()) : '';
+  });
 
-    this._isRefreshing = true;
-    this.busy.set(true);
+  /**
+   * The role of the part, if any.
+   */
+  public readonly role = computed(() => this._value()?.part?.roleId || '');
 
-    forkJoin({
-      item: this._itemService.getItem(source.itemId, false),
-      preview: this._previewService.renderPart(source.itemId, source.partId),
-    })
-      .pipe(take(1))
-      .subscribe({
-        next: (result) => {
-          this.busy.set(false);
-          this.item.set(result.item || undefined);
-          this.html.set(result.preview.result);
-          this._isRefreshing = false;
-        },
-        error: (error) => {
-          this.busy.set(false);
-          this._isRefreshing = false;
-          console.error(`Error previewing part ${source!.partId}`, error);
-          this._snackbar.open('Error previewing part ' + source!.partId);
-        },
-      });
+  /**
+   * Reload the preview.
+   */
+  public refresh(): void {
+    this._data.reload();
   }
 }

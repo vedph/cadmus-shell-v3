@@ -1,8 +1,16 @@
 <mat-card appearance="outlined">
   <mat-card-header>
-    <h3>Part Preview</h3>
+    <a
+      mat-icon-button
+      matTooltip="Back to the item"
+      aria-label="Back to the item"
+      [routerLink]="['/items', source().itemId]"
+    >
+      <mat-icon>arrow_back</mat-icon>
+    </a>
+    <h1>Part Preview</h1>
   </mat-card-header>
   <mat-card-content>
-    <cadmus-part-preview [source]="source()"/>
+    <cadmus-part-preview [source]="source()" [typeEntries]="typeEntries()" />
   </mat-card-content>
 </mat-card>

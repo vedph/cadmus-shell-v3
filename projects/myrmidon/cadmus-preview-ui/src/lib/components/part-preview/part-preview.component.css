@@ -1,14 +1,48 @@
-dl {
-  margin: 0 8px;
-  padding: 8px;
-  border-radius: 6px;
+:host {
+  display: block;
 }
-dt {
+header {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+h2 {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+}
+.role {
+  font: var(--mat-sys-label-medium);
+  padding: 2px 8px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+  vertical-align: middle;
+}
+.item {
   color: var(--mat-sys-on-surface-variant);
 }
-#preview {
-  margin: 8px;
-  padding: 6px;
-  border: 1px solid var(--mat-sys-on-surface-variant);
-  border-radius: 6px;
+.progress {
+  height: 4px;
+  margin: 4px 0 8px;
+}
+.preview {
+  padding: 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+.message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  color: var(--mat-sys-on-surface-variant);
+}
+.message.error {
+  color: var(--mat-sys-error);
 }

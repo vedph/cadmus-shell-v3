@@ -397,6 +397,20 @@
                         <mat-icon>history</mat-icon>
                       </button>
                     }
+                    @if (
+                      !part.isAbsent &&
+                      (part | hasPreview: previewJKeys() : previewFKeys())
+                    ) {
+                      <button
+                        mat-icon-button
+                        type="button"
+                        class="layer-preview"
+                        matTooltip="Preview this layer"
+                        (click)="previewPart(part)"
+                      >
+                        <mat-icon>preview</mat-icon>
+                      </button>
+                    }
                   </td>
                   <td class="dt-badge">
                     <cadmus-part-badge

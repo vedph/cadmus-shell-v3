@@ -25,6 +25,8 @@ export interface MiniBarChartOptions {
 }
 
 /**
+ * @deprecated This is no longer used by previews, and will be removed.
+ *
  * A small bar chart component that displays a set of items as bars.
  * Each bar represents a value and can be clicked to emit an event.
  */

@@ -411,6 +411,7 @@ describe('ItemEditorComponent', () => {
   describe('addPart', () => {
     it('should show a snackbar and not navigate when there is no saved item id', () => {
       createComponent('new');
+      repository.newPartDefinitions$.next([{ typeId: 'it.vedph.note' }]);
       component.newPart.newPartType().value.set({ typeId: 'it.vedph.note' } as any);
       component.addPart();
       expect(snackbar.open).toHaveBeenCalled();
@@ -422,6 +423,7 @@ describe('ItemEditorComponent', () => {
       repository.getPartGroups.mockReturnValue([
         { key: 'g', label: 'g', parts: [makePart({ typeId: 'it.vedph.note' })] },
       ]);
+      repository.newPartDefinitions$.next([{ typeId: 'it.vedph.note' }]);
       component.newPart.newPartType().value.set({ typeId: 'it.vedph.note' } as any);
       component.addPart();
       expect(router.navigate).not.toHaveBeenCalled();
@@ -429,6 +431,7 @@ describe('ItemEditorComponent', () => {
 
     it('should navigate to the built route for a new part', () => {
       createComponent('item1');
+      repository.newPartDefinitions$.next([{ typeId: 'it.vedph.date' }]);
       component.newPart.newPartType().value.set({ typeId: 'it.vedph.date' } as any);
       component.addPart();
       expect(libraryRouteService.buildPartEditorRoute).toHaveBeenCalledWith(
@@ -456,9 +459,29 @@ describe('ItemEditorComponent', () => {
       );
     });
 
-    it('should preview a base-text part directly', () => {
+    it('should tell when the base text cannot be loaded', () => {
+      createComponent('item1');
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      itemService.getBaseTextPart.mockReturnValue(
+        throwError(() => new Error('down'))
+      );
+      component.previewPart(makePart({ roleId: 'fr.it.vedph.comment' }));
+      expect(router.navigate).not.toHaveBeenCalled();
+      expect(snackbar.open).toHaveBeenCalled();
+      log.mockRestore();
+    });
+
+    it('should preview a base text without flattener as a part', () => {
       createComponent('item1');
       component.previewPart(makePart({ roleId: 'base-text' }));
+      expect(router.navigate).toHaveBeenCalledWith(['preview', 'item1', 'p1']);
+    });
+
+    it('should preview a base-text part directly', () => {
+      createComponent('item1');
+      const part = makePart({ roleId: 'base-text' });
+      appRepository.previewFKeys$.next([part.typeId]);
+      component.previewPart(part);
       expect(router.navigate).toHaveBeenCalledWith([
         'preview',
         'item1',

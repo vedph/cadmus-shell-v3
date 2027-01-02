@@ -1,46 +1,36 @@
-.row {
-  display: flex;
-  flex-flow: row wrap;
-  row-gap: 8px;
-  align-items: stretch;
-  z-index: 0;
+:host {
+  display: block;
 }
-
-.col {
-  flex: 0 0 auto;
-  cursor: default;
-  z-index: 1;
-  border: 1px solid var(--mat-sys-on-surface-variant);
-  border-radius: 6px;
-  padding: 6px;
-  align-self: flex-end;
-  display: flex;
-  flex-direction: column;
-  width: auto; /* Let the content determine width */
-  max-width: max-content;
-}
-
 .text {
-  font-size: 1.25rem;
-  text-align: center;
-  z-index: 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  font-size: 1.1rem;
+  line-height: calc(1.5em + var(--mark-height, 0px));
+}
+.nr {
   color: var(--mat-sys-on-surface-variant);
+  font-size: 0.75rem;
+  text-align: right;
+  user-select: none;
 }
-
-.bar {
-  height: 24px;
-  position: relative; /* Position relative */
-  width: 100%; /* Fill available width */
-  max-width: 100%;
-  min-width: 0;
-  overflow: hidden; /* Prevent overflow */
+.line {
+  min-height: 1lh;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
-
-/* Make .bar content adapt to its container width */
-.bar > * {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  left: 0;
-  top: 0;
+.annotated {
+  cursor: pointer;
+  border-radius: 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.annotated:hover {
+  outline: 1px solid var(--mat-sys-outline);
+}
+.annotated.selected {
+  outline: 2px solid var(--mat-sys-primary);
+}
+.annotated:focus-visible {
+  outline: 3px solid var(--mat-sys-primary);
 }

@@ -1,5 +1,22 @@
 # History
 
+- 2027-01-02: 💄 **previews**.
+  - `@myrmidon/cadmus-preview-ui` (20.1.0): part and text previews have been rewritten. See the [README](projects/myrmidon/cadmus-preview-ui/README.md).
+    - the text preview shows numbered lines of normal text, where each annotated portion is underlined with the color of each of its layers. Layers can be shown or hidden together, without reloading the text. The previews of annotations are beside the text, or below it on narrow screens, with buttons to move among them. Everything can be used with the keyboard.
+    - annotations whose location no longer exists in the text are listed in a warning.
+    - previews have a heading with the item and part type, and messages for loading, errors (with a retry button), and nothing to preview.
+    - 🐛 the refresh button of the part preview emptied it.
+    - 🐛 a change of part, layer or annotation while loading was ignored, so that the wrong data were displayed.
+    - 🐛 the colors and names of layers were missing when opening the page directly.
+    - 🐛 an error in a single annotation prevented from seeing the others.
+    - 🔒 the HTML code of previews is now sanitized by Angular. Before this, active content in the data could be executed.
+    - ⚠️ `TextSegmentsViewComponent` gets `lines` and `selectedIds` in place of `segments` and `layers`, and emits `spanPick`; `DecoratedLayerPartInfo` was replaced by `PreviewLayer`. `MiniBarChartComponent` is no more used, and is deprecated.
+  - `@myrmidon/cadmus-preview-pg` (20.1.0): pages have a link to go back to the item, and follow changes in their URL.
+  - `@myrmidon/cadmus-item-editor` (20.3.0):
+    - 🆕 preview button for text layers.
+    - 🐛 the preview button was missing for parts with a role.
+    - 🐛 the preview of a base text without layered preview (e.g. tiled text) opened an empty page: now it opens the part preview.
+    - 🐛 an error in loading the base text of a layer to preview was ignored.
 - 2026-12-26: `@myrmidon/cadmus-part-general-ui`: fixes in `AssertedHistoricalDatesPartComponent`:
   - 🐛 an edited date could not be saved when its position in time was unchanged (e.g. when changing only its tag or assertion).
   - 🐛 a date different from the others could not be added when it had the same sort value (e.g. `1230:1240` and `1235`).
